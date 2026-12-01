@@ -19,7 +19,7 @@ Remote Runway is a free web app that pulls fresh remote jobs every few hours, ra
 
 ## Design decisions
 
-- **No auto-submitting.** Bots that apply for you break LinkedIn's and Indeed's terms and get accounts banned. They also send out applications nobody read. Remote Runway prepares the application, and the person reviews it and submits it.
+- **No auto-submitting.** Bots that apply for you break LinkedIn's User Agreement, which bans automated tools, and can get your account restricted. They also send out applications nobody read. Remote Runway prepares the application, and the person reviews it and submits it.
 - **Honest by default.** The AI prompt forbids inventing employers, titles, tools, numbers or credentials. Anything the job asks for that the resume doesn't show goes in a "Gaps to be ready for" list.
 - **Respecting the job boards.** Jobs are fetched 4 times a day by one server, not on every page view. Every job credits its source and links back to it, and "Apply" always goes to the original posting, as Remote OK's and Jobicy's API terms require. Remotive was left out because its terms don't allow showing its jobs on a site that collects sign-ups.
 - **Costs stay capped.** The Claude API key lives only in a Supabase Edge Function, never in the browser. Each user gets a daily limit (default 10 tailorings), and the default model is the cheapest one.
@@ -45,6 +45,7 @@ supabase/schema.sql              tables + row-level security policies + daily us
 supabase/functions/tailor/       Edge Function that calls Claude
 .github/workflows/deploy.yml     fetch jobs, run tests, deploy to GitHub Pages
 tests/                           node:test unit tests
+e2e/smoke.mjs                    browser test: profile, match scores, location filter, tracker
 ```
 
 ## Run it yourself
@@ -56,7 +57,7 @@ tests/                           node:test unit tests
 5. **Point the site at Supabase**: in GitHub go to **Settings → Secrets and variables → Actions → Variables** and add `SUPABASE_URL` and `SUPABASE_ANON_KEY`, both from Supabase **Project Settings → API**. These two are public by design. Then re-run the workflow.
 6. In Supabase **Authentication → URL Configuration**, set the Site URL to your GitHub Pages address.
 
-Tests: `node --test` (Node 20+, no dependencies to install).
+Tests: `node --test` runs the unit tests (Node 20+, nothing to install). `e2e/smoke.mjs` drives the built site in a real browser. GitHub Actions runs both on every update and stops the deploy if anything fails.
 
 Note: GitHub pauses scheduled workflows on repos with no activity for 60 days. Re-enable it from the Actions tab if that happens.
 
