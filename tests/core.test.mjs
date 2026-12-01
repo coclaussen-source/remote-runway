@@ -40,6 +40,9 @@ test('location eligibility', () => {
   assert.strictEqual(eligibility('LATAM, Canada, USA', 'canada'), 'yes');
   assert.strictEqual(eligibility('Toronto', 'us'), 'no');
   assert.strictEqual(eligibility('Springfield', 'us'), 'unknown');
+  assert.strictEqual(eligibility('South Korea', 'us'), 'no');
+  assert.strictEqual(eligibility('Israel, Poland, UK', 'europe'), 'yes');
+  assert.strictEqual(eligibility('UAE', 'us'), 'no');
 });
 
 test('a matching support job outscores an unrelated one', () => {
