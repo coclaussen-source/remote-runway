@@ -1,0 +1,214 @@
+{
+ "updatedAt": "2026-11-30T11:00:00Z",
+ "sample": true,
+ "note": "Fictional sample jobs used only when live data is unavailable.",
+ "sources": [],
+ "count": 10,
+ "jobs": [
+  {
+   "id": "sample-1",
+   "source": "Remote OK",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-1",
+   "title": "Technical Support Engineer",
+   "company": "Northwind Software",
+   "logo": "",
+   "location": "USA",
+   "tags": [
+    "support",
+    "saas",
+    "api"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 70000,
+   "salaryMax": 90000,
+   "currency": "USD",
+   "postedAt": "2026-11-30T07:00:00Z",
+   "description": "You will own escalated tickets for our B2B SaaS platform. Troubleshoot REST API, webhook and SSO (SAML/OAuth) issues, reproduce bugs with Postman and Chrome DevTools, write SQL to check data, and partner with engineering in Jira. Experience with Zendesk and writing knowledge base articles is a plus."
+  },
+  {
+   "id": "sample-2",
+   "source": "Jobicy",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-2",
+   "title": "Customer Success Manager",
+   "company": "Bluebird Health",
+   "logo": "",
+   "location": "USA, Canada",
+   "tags": [
+    "customer success"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 80000,
+   "salaryMax": 100000,
+   "currency": "USD",
+   "postedAt": "2026-11-29T16:00:00Z",
+   "description": "Own onboarding and renewals for 60 mid-market accounts. Run QBRs, track health scores in Salesforce, and coordinate with support on escalations. HIPAA familiarity helps."
+  },
+  {
+   "id": "sample-3",
+   "source": "Remote OK",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-3",
+   "title": "IT Support Specialist (Tier 2)",
+   "company": "Granite Managed IT",
+   "logo": "",
+   "location": "US Only",
+   "tags": [
+    "it",
+    "support"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 55000,
+   "salaryMax": 68000,
+   "currency": "USD",
+   "postedAt": "2026-11-29T06:00:00Z",
+   "description": "Support 40 small-business clients: Microsoft 365 and Entra ID administration, Intune device management, VPN and networking issues, Windows 10/11 troubleshooting. ITIL ticketing in ServiceNow. On-call rotation one week per month."
+  },
+  {
+   "id": "sample-4",
+   "source": "Jobicy",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-4",
+   "title": "Senior Backend Engineer (Go)",
+   "company": "Cobalt Payments",
+   "logo": "",
+   "location": "Europe",
+   "tags": [
+    "engineering"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": null,
+   "salaryMax": null,
+   "currency": "",
+   "postedAt": "2026-11-30T04:00:00Z",
+   "description": "Build payment APIs in Golang, Kubernetes, Terraform, PostgreSQL. 6+ years experience required."
+  },
+  {
+   "id": "sample-5",
+   "source": "Jobicy",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-5",
+   "title": "Support Operations Analyst",
+   "company": "Lumen Learning",
+   "logo": "",
+   "location": "Worldwide",
+   "tags": [
+    "support",
+    "operations"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 60000,
+   "salaryMax": 75000,
+   "currency": "USD",
+   "postedAt": "2026-11-28T10:00:00Z",
+   "description": "Improve our support team's workflows: Zendesk automations, macros, reporting in Looker, SLA tracking, and documentation. Strong Excel/Google Sheets skills and SQL basics."
+  },
+  {
+   "id": "sample-6",
+   "source": "Remote OK",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-6",
+   "title": "Integration Support Specialist",
+   "company": "Ferris CRM",
+   "logo": "",
+   "location": "US Only",
+   "tags": [
+    "integrations",
+    "support"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 58000,
+   "salaryMax": 72000,
+   "currency": "USD",
+   "postedAt": "2026-11-27T12:00:00Z",
+   "description": "Help customers connect our CRM to QuickBooks, HubSpot and Mailchimp. Debug failed syncs, read API logs, explain webhooks to non-technical users, and escalate bugs with clear reproduction steps."
+  },
+  {
+   "id": "sample-7",
+   "source": "Jobicy",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-7",
+   "title": "Content Marketing Manager",
+   "company": "Orbit Analytics",
+   "logo": "",
+   "location": "UK Only",
+   "tags": [
+    "marketing"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": null,
+   "salaryMax": null,
+   "currency": "",
+   "postedAt": "2026-11-26T08:00:00Z",
+   "description": "Own our blog and SEO strategy, write long-form content, manage freelancers."
+  },
+  {
+   "id": "sample-8",
+   "source": "Remote OK",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-8",
+   "title": "Help Desk Technician",
+   "company": "Summit Schools",
+   "logo": "",
+   "location": "Americas",
+   "tags": [
+    "it"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 42000,
+   "salaryMax": 50000,
+   "currency": "USD",
+   "postedAt": "2026-11-24T16:00:00Z",
+   "description": "First-line support for staff and students: password resets, Google Workspace, Chromebooks, ticket triage."
+  },
+  {
+   "id": "sample-9",
+   "source": "Jobicy",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-9",
+   "title": "Product Support Specialist - Bilingual (Spanish)",
+   "company": "Cascade Pay",
+   "logo": "",
+   "location": "LATAM, USA",
+   "tags": [
+    "support"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": null,
+   "salaryMax": null,
+   "currency": "",
+   "postedAt": "2026-11-22T04:00:00Z",
+   "description": "Support merchants by chat and email in English and Spanish. Troubleshoot payment issues, Stripe-style dashboards and integrations."
+  },
+  {
+   "id": "sample-10",
+   "source": "Remote OK",
+   "sourceHome": "https://example.com",
+   "url": "https://example.com/jobs/sample-10",
+   "title": "Data Analyst",
+   "company": "Pioneer Retail",
+   "logo": "",
+   "location": "Worldwide",
+   "tags": [
+    "data"
+   ],
+   "type": "Full-Time",
+   "level": "",
+   "salaryMin": 65000,
+   "salaryMax": 85000,
+   "currency": "USD",
+   "postedAt": "2026-11-18T00:00:00Z",
+   "description": "SQL, Tableau and Python (pandas) to analyze sales; present findings to leadership."
+  }
+ ]
+}
