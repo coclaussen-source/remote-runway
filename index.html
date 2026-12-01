@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote Runway - find remote jobs you can actually get</title>
+  <meta name="description" content="A free remote job feed with honest match scores and AI help tailoring each application. You always click Submit yourself.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%2314b8a6%22/%3E%3Cpath d=%22M6 17 L12 7 L18 17%22 stroke=%22white%22 stroke-width=%222.4%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#jobs" aria-label="Remote Runway home">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M6 17 L12 7 L18 17" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Remote Runway</span>
+    </a>
+    <nav class="tabs" id="tabs">
+      <a href="#jobs" data-view="jobs">Jobs</a>
+      <a href="#applications" data-view="applications">My applications <span class="count" id="savedCount"></span></a>
+      <a href="#profile" data-view="profile">Profile</a>
+    </nav>
+    <div class="account" id="account"></div>
+  </header>
+
+  <div id="banner"></div>
+
+  <main id="main">
+    <div class="loading">Loading jobs…</div>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-label="Job details">
+    <div id="drawerInner"></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <dialog id="authDialog" class="modal"></dialog>
+  <div class="toast" id="toast" hidden></div>
+
+  <footer class="foot">
+    <p>Jobs from <a href="https://remoteok.com" target="_blank" rel="noopener">Remote OK</a> and <a href="https://jobicy.com" target="_blank" rel="noopener">Jobicy</a>. Every job links back to its original posting, and you always apply on the original site.</p>
+    <p>Built by Casey Claussen · <a href="https://github.com/coclaussen-source/remote-runway" target="_blank" rel="noopener">Source on GitHub</a></p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
