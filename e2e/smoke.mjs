@@ -1,0 +1,83 @@
+// Browser smoke test: drives the real site in headless Chrome like a visitor would.
+// Runs in GitHub Actions on every update, against the freshly built site.
+// Usage: node e2e/smoke.mjs http://127.0.0.1:8080/
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+
+const BASE = process.argv[2] || 'http://127.0.0.1:8080/';
+const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+let failed = 0;
+
+async function check(name, fn) {
+  try { await fn(); console.log('ok   - ' + name); }
+  catch (e) { failed++; console.log('FAIL - ' + name + '\n       ' + e.message.split('\n')[0]); }
+}
+
+await check('site loads and shows jobs', async () => {
+  await page.goto(BASE);
+  await page.waitForSelector('.card', { timeout: 15000 });
+  assert.ok(await page.locator('.card').count() > 0);
+});
+
+await check('every job links to an https posting', async () => {
+  const urls = await page.evaluate(async () => {
+    let res = await fetch('data/jobs.json');
+    if (!res.ok) res = await fetch('data/sample-jobs.json');
+    return (await res.json()).jobs.map((j) => j.url);
+  });
+  assert.ok(urls.length > 0);
+  assert.ok(urls.every((u) => /^https:\/\//.test(u)), 'found a non-https job link');
+});
+
+await check('saving a profile turns on match scores', async () => {
+  await page.goto(BASE + '#profile');
+  await page.waitForSelector('#resume');
+  await page.fill("input[placeholder^='technical support engineer']", 'technical support engineer, customer success, support analyst');
+  await page.fill("input[placeholder^='SQL, Zendesk']", 'SQL, Zendesk, Jira, REST APIs, Salesforce');
+  await page.fill('#resume', 'Tier 3 SaaS support: REST API troubleshooting, SSO and OAuth issues, SQL, Jira escalations, knowledge base in Confluence.');
+  await page.click('button[type=submit]');
+  await page.goto(BASE + '#jobs');
+  await page.waitForSelector('.card .score', { timeout: 10000 });
+  const scores = (await page.locator('.card .score').allInnerTexts()).map((s) => parseInt(s, 10));
+  assert.ok(scores.every((n) => n >= 0 && n <= 100), 'score out of range');
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a), 'Best match is not sorted high to low');
+});
+
+await check('"Hide jobs I can\'t apply to" never shows a closed job', async () => {
+  for (const region of ['us', 'europe', 'asia']) {
+    await page.selectOption('.filters select >> nth=0', region);
+    await page.waitForTimeout(150);
+    assert.equal(await page.locator('.card .elig-no').count(), 0, 'closed job shown for ' + region);
+  }
+  await page.selectOption('.filters select >> nth=0', 'us');
+});
+
+await check('job details open with an Apply link to the original posting', async () => {
+  await page.locator('.card').first().click();
+  await page.waitForSelector('.drawer.open .d-actions a.btn.primary');
+  const href = await page.getAttribute('.drawer.open .d-actions a.btn.primary', 'href');
+  assert.match(href, /^https:\/\//);
+  assert.equal(await page.getAttribute('.drawer.open .d-actions a.btn.primary', 'target'), '_blank');
+});
+
+await check('save, mark applied, and see it in the tracker', async () => {
+  await page.click('.drawer.open .d-actions button:has-text("Save")');
+  await page.click('.drawer.open .d-actions button:has-text("I applied")');
+  await page.click('.drawer.open .close');
+  await page.goto(BASE + '#applications');
+  await page.waitForSelector('.table tbody tr');
+  assert.equal(await page.locator('.table tbody tr').count(), 1);
+  assert.equal(await page.inputValue('.table tbody tr select'), 'applied');
+  assert.equal(await page.innerText('#savedCount'), '1');
+});
+
+await check('no JavaScript errors', async () => {
+  assert.deepEqual(errors, []);
+});
+
+await browser.close();
+console.log(failed ? `\n${failed} check(s) failed` : '\nAll browser checks passed');
+process.exit(failed ? 1 : 0);
