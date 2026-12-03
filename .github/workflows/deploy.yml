@@ -36,7 +36,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE }}
+          GOATCOUNTER_CODE: ${{ vars.GOATCOUNTER_CODE || (github.repository_owner == 'coclaussen-source' && 'coclaussen' || '') }}
         run: |
           node -e "require('fs').writeFileSync('config.js', 'window.RUNWAY_CONFIG = ' + JSON.stringify({ supabaseUrl: process.env.SUPABASE_URL || '', supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '', goatcounter: process.env.GOATCOUNTER_CODE || '' }) + ';\n')"
 
