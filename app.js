@@ -1,6 +1,7 @@
 // Remote Runway - UI
 import { createStore } from './lib/store.js';
 import { scoreJob, eligibility, profileSkills, findSkills, REGIONS } from './lib/match.js';
+import { startStats, countEvent } from './lib/stats.js';
 
 // ---------- tiny helpers ----------
 const $ = (sel) => document.querySelector(sel);
@@ -314,7 +315,7 @@ function renderDrawer() {
     h('button', { class: 'btn ghost small close', onclick: closeJob, 'aria-label': 'Close' }, '✕ Close'),
     h('div', { style: 'display:flex;gap:14px;align-items:center;padding-right:90px' }, logo(job), h('div', null, h('h2', null, job.title), h('div', { class: 'meta' }, h('span', null, job.company), eligNode(job), job.postedAt ? h('span', null, 'posted ' + ago(job.postedAt)) : null, money(job) ? h('span', null, money(job)) : null, job.type ? h('span', null, job.type) : null))),
     h('div', { class: 'd-actions' },
-      href ? h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => { if (S.openJob === job) renderDrawer(); }, 400) }, isDirect(job) ? `Apply at ${job.company} ↗` : `Apply on ${job.source} ↗`) : null,
+      href ? h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener', onclick: () => countEvent('apply-click', `${job.company}: ${job.title}`) || setTimeout(() => { if (S.openJob === job) renderDrawer(); }, 400) }, isDirect(job) ? `Apply at ${job.company} ↗` : `Apply on ${job.source} ↗`) : null,
       h('button', { class: 'btn', onclick: () => toggleSave(job) }, saved ? '★ Saved' : '☆ Save'),
       saved && !applied ? h('button', { class: 'btn', onclick: () => markApplied(job) }, '✓ I applied') : null,
       applied ? h('span', { class: 'tag match' }, 'Status: ' + saved.status) : null
@@ -500,6 +501,7 @@ function renderProfile() {
       await S.store.saveProfile(p);
       S.profile = { ...p }; S.mySkills = profileSkills(S.profile); S.filters.region = p.region;
       toast('Profile saved. Match scores updated.');
+      countEvent('profile-saved');
     } catch (err) { toast('Could not save: ' + err.message); }
     if (btn) btn.disabled = false;
   } },
@@ -585,6 +587,7 @@ function render() {
 }
 
 async function start() {
+  startStats();
   S.store = await createStore();
   await S.store.init();
   S.user = S.store.user;

@@ -4,5 +4,6 @@
 // Left blank, the site runs in demo mode: everything stays in the visitor's browser.
 window.RUNWAY_CONFIG = {
   supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseAnonKey: '',
+  goatcounter: '' // repository variable GOATCOUNTER_CODE: anonymous visit counts, see lib/stats.js
 };
