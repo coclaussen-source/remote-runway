@@ -1,7 +1,8 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert';
-import { htmlToText, fromRemoteOK, fromJobicy, dedupe } from '../lib/normalize.mjs';
+import { htmlToText, fromGreenhouse, fromLever, fromAshby, dedupe } from '../lib/normalize.mjs';
+import { newestPerCompany } from '../scripts/fetch-jobs.mjs';
 import { findSkills, scoreJob, eligibility, profileSkills } from '../lib/match.js';
 
 test('htmlToText strips tags, scripts and decodes entities', () => {
@@ -11,18 +12,45 @@ test('htmlToText strips tags, scripts and decodes entities', () => {
   assert.ok(!t.includes('alert'));
 });
 
-test('Remote OK and Jobicy normalize to the same shape, https links only', () => {
-  const a = fromRemoteOK({ id: '1', position: 'Support Engineer', company: 'Acme', url: 'https://remoteok.com/x', location: 'US Only', tags: ['support'], date: '2026-11-30T00:00:00Z', description: '<p>Hi</p>', company_logo: 'javascript:alert(1)' });
-  const b = fromJobicy({ id: 2, jobTitle: 'Analyst', companyName: 'Beta', url: 'https://jobicy.com/jobs/2', jobGeo: 'USA,  Canada', jobIndustry: ['Data'], jobType: ['Full-Time'], pubDate: '2026-11-29T00:00:00Z', jobDescription: '<p>Hello</p>' });
-  for (const j of [a, b]) {
+test('Greenhouse, Lever and Ashby jobs link straight to the company and share one shape', () => {
+  const gh = fromGreenhouse({ id: 11, title: 'Support Engineer', company_name: 'Acme', absolute_url: 'https://job-boards.greenhouse.io/acme/jobs/11', location: { name: 'Remote - United States' }, first_published: '2026-11-30T00:00:00Z', departments: [{ name: 'Support' }], content: '&lt;p&gt;Fix &amp;amp; help&lt;/p&gt;' }, 'acme', 'Acme Inc');
+  const lv = fromLever({ id: 'ab-1', text: 'Analyst', hostedUrl: 'https://jobs.lever.co/beta/ab-1', applyUrl: 'https://jobs.lever.co/beta/ab-1/apply', workplaceType: 'remote', country: 'CA', createdAt: 1764460800000, categories: { location: 'Toronto', commitment: 'Full-time', team: 'Data' }, descriptionPlain: 'Hello', lists: [{ text: 'You have', content: '<li>SQL</li>' }], salaryRange: { min: 80000, max: 100000, currency: 'CAD', interval: 'per-year-salary' } }, 'beta', 'Beta');
+  const ab = fromAshby({ id: 'u-1', title: 'CS Manager', isListed: true, isRemote: true, location: 'United States', employmentType: 'FullTime', jobUrl: 'https://jobs.ashbyhq.com/gamma/u-1', publishedAt: '2026-11-28T00:00:00Z', descriptionPlain: 'Hi', department: 'Customer Success', compensation: { summaryComponents: [{ compensationType: 'Salary', interval: '1 YEAR', currencyCode: 'USD', minValue: 90000, maxValue: 120000 }] } }, 'gamma', 'Gamma');
+  for (const j of [gh, lv, ab]) {
     for (const k of ['id', 'source', 'url', 'title', 'company', 'location', 'tags', 'postedAt', 'description']) assert.ok(k in j, k);
-    assert.match(j.url, /^https:\/\//);
+    assert.match(j.url, /^https:\/\/(job-boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com)\//);
+    assert.match(j.location, /remote/i);
   }
-  assert.strictEqual(a.logo, '', 'non-https logo must be dropped');
-  assert.strictEqual(b.location, 'USA, Canada');
+  assert.strictEqual(gh.company, 'Acme');
+  assert.strictEqual(gh.description, 'Fix & help', 'escaped Greenhouse HTML is decoded');
+  assert.strictEqual(lv.url, 'https://jobs.lever.co/beta/ab-1', 'Lever links to the job page, not a bare form');
+  assert.strictEqual(lv.location, 'Remote - Toronto (Canada)');
+  assert.deepStrictEqual([lv.salaryMin, lv.currency], [80000, 'CAD']);
+  assert.match(lv.description, /• SQL/);
+  assert.deepStrictEqual([ab.salaryMin, ab.salaryMax, ab.type], [90000, 120000, 'Full-Time']);
 });
 
-test('dedupe drops the same job posted on two boards', () => {
+test('office and hybrid jobs are left out', () => {
+  assert.strictEqual(fromGreenhouse({ id: 1, title: 'X', absolute_url: 'https://a', location: { name: 'New York, NY' } }, 'a', 'A'), null);
+  assert.strictEqual(fromGreenhouse({ id: 1, title: 'X', absolute_url: 'https://a', location: { name: 'Hybrid - London' } }, 'a', 'A'), null);
+  assert.strictEqual(fromLever({ id: 1, text: 'X', hostedUrl: 'https://a', workplaceType: 'hybrid', categories: { location: 'Remote' } }, 'a', 'A'), null);
+  assert.strictEqual(fromAshby({ id: 1, title: 'X', jobUrl: 'https://a', isRemote: false, workplaceType: 'OnSite' }, 'a', 'A'), null);
+  assert.strictEqual(fromAshby({ id: 1, title: 'X', jobUrl: 'https://a', isRemote: true, isListed: false }, 'a', 'A'), null);
+});
+
+test('non-https links are dropped', () => {
+  const j = fromAshby({ id: 1, title: 'X', jobUrl: 'javascript:alert(1)', isRemote: true }, 'a', 'A');
+  assert.strictEqual(j.url, '');
+});
+
+test('one company can not flood the list', () => {
+  const many = Array.from({ length: 80 }, (_, i) => ({ postedAt: `2026-11-${String((i % 28) + 1).padStart(2, '0')}T00:00:00Z` }));
+  const kept = newestPerCompany(many);
+  assert.strictEqual(kept.length, 30);
+  assert.strictEqual(kept[0].postedAt, '2026-11-28T00:00:00Z');
+});
+
+test('dedupe drops the same job listed twice', () => {
   const j = { title: 'Support Engineer', company: 'Acme', url: 'https://x' };
   assert.strictEqual(dedupe([j, { ...j, url: 'https://y' }]).length, 1);
 });
@@ -43,6 +71,10 @@ test('location eligibility', () => {
   assert.strictEqual(eligibility('South Korea', 'us'), 'no');
   assert.strictEqual(eligibility('Israel, Poland, UK', 'europe'), 'yes');
   assert.strictEqual(eligibility('UAE', 'us'), 'no');
+  assert.strictEqual(eligibility('Remote - United States', 'europe'), 'no', 'a US-only remote job is not open to Europe');
+  assert.strictEqual(eligibility('Remote - United States', 'us'), 'yes');
+  assert.strictEqual(eligibility('Remote', 'asia'), 'yes');
+  assert.strictEqual(eligibility('Remote, EMEA', 'us'), 'no');
 });
 
 test('a matching support job outscores an unrelated one', () => {

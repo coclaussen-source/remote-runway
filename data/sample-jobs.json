@@ -7,8 +7,7 @@
  "jobs": [
   {
    "id": "sample-1",
-   "source": "Remote OK",
-   "sourceHome": "https://example.com",
+   "source": "Greenhouse",
    "url": "https://example.com/jobs/sample-1",
    "title": "Technical Support Engineer",
    "company": "Northwind Software",
@@ -29,8 +28,7 @@
   },
   {
    "id": "sample-2",
-   "source": "Jobicy",
-   "sourceHome": "https://example.com",
+   "source": "Lever",
    "url": "https://example.com/jobs/sample-2",
    "title": "Customer Success Manager",
    "company": "Bluebird Health",
@@ -49,8 +47,7 @@
   },
   {
    "id": "sample-3",
-   "source": "Remote OK",
-   "sourceHome": "https://example.com",
+   "source": "Ashby",
    "url": "https://example.com/jobs/sample-3",
    "title": "IT Support Specialist (Tier 2)",
    "company": "Granite Managed IT",
@@ -70,8 +67,7 @@
   },
   {
    "id": "sample-4",
-   "source": "Jobicy",
-   "sourceHome": "https://example.com",
+   "source": "Greenhouse",
    "url": "https://example.com/jobs/sample-4",
    "title": "Senior Backend Engineer (Go)",
    "company": "Cobalt Payments",
@@ -90,8 +86,7 @@
   },
   {
    "id": "sample-5",
-   "source": "Jobicy",
-   "sourceHome": "https://example.com",
+   "source": "Lever",
    "url": "https://example.com/jobs/sample-5",
    "title": "Support Operations Analyst",
    "company": "Lumen Learning",
@@ -111,8 +106,7 @@
   },
   {
    "id": "sample-6",
-   "source": "Remote OK",
-   "sourceHome": "https://example.com",
+   "source": "Ashby",
    "url": "https://example.com/jobs/sample-6",
    "title": "Integration Support Specialist",
    "company": "Ferris CRM",
@@ -132,8 +126,7 @@
   },
   {
    "id": "sample-7",
-   "source": "Jobicy",
-   "sourceHome": "https://example.com",
+   "source": "Greenhouse",
    "url": "https://example.com/jobs/sample-7",
    "title": "Content Marketing Manager",
    "company": "Orbit Analytics",
@@ -152,8 +145,7 @@
   },
   {
    "id": "sample-8",
-   "source": "Remote OK",
-   "sourceHome": "https://example.com",
+   "source": "Lever",
    "url": "https://example.com/jobs/sample-8",
    "title": "Help Desk Technician",
    "company": "Summit Schools",
@@ -172,8 +164,7 @@
   },
   {
    "id": "sample-9",
-   "source": "Jobicy",
-   "sourceHome": "https://example.com",
+   "source": "Ashby",
    "url": "https://example.com/jobs/sample-9",
    "title": "Product Support Specialist - Bilingual (Spanish)",
    "company": "Cascade Pay",
@@ -192,8 +183,7 @@
   },
   {
    "id": "sample-10",
-   "source": "Remote OK",
-   "sourceHome": "https://example.com",
+   "source": "Greenhouse",
    "url": "https://example.com/jobs/sample-10",
    "title": "Data Analyst",
    "company": "Pioneer Retail",

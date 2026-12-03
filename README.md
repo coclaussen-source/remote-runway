@@ -10,7 +10,7 @@ Remote Runway is a free web app that pulls fresh remote jobs every few hours, ra
 
 | Feature | How |
 |---|---|
-| **Fresh remote jobs** | A scheduled GitHub Action pulls jobs from the Remote OK and Jobicy APIs every 6 hours |
+| **Fresh remote jobs, straight from the company** | A scheduled GitHub Action pulls remote jobs every 6 hours from the hiring pages of 120+ companies (via the public Greenhouse, Lever and Ashby job feeds). Every Apply button opens the company's own application. No middleman job board, no sign-up to apply |
 | **Match score you can check** | Runs in the browser, instantly and for free. It compares your target roles and skills with each posting, then shows which skills matched and which are missing |
 | **"Can I even apply?" filter** | Reads each job's location ("US Only", "LATAM, Canada", "Worldwide"...) and hides the ones closed to your region |
 | **Tailor my application** | Claude writes resume bullets, a cover letter and answers to the application's screening questions, using **only facts from your resume**. Gaps are listed, never covered up |
@@ -21,14 +21,14 @@ Remote Runway is a free web app that pulls fresh remote jobs every few hours, ra
 
 - **No auto-submitting.** Bots that apply for you break LinkedIn's User Agreement, which bans automated tools, and can get your account restricted. They also send out applications nobody read. Remote Runway prepares the application, and the person reviews it and submits it.
 - **Honest by default.** The AI prompt forbids inventing employers, titles, tools, numbers or credentials. Anything the job asks for that the resume doesn't show goes in a "Gaps to be ready for" list.
-- **Respecting the job boards.** Jobs are fetched 4 times a day by one server, not on every page view. Every job credits its source and links back to it, and "Apply" always goes to the original posting, as Remote OK's and Jobicy's API terms require. Remotive was left out because its terms don't allow showing its jobs on a site that collects sign-ups.
+- **No middlemen.** Job aggregators make you sign up (or pay) before you can apply, and their APIs require linking back to them. Remote Runway reads jobs from the hiring systems companies post to themselves, so every Apply link is the employer's real application form. Each company's feed is fetched 4 times a day by one server, not on every page view.
 - **Costs stay capped.** The Claude API key lives only in a Supabase Edge Function, never in the browser. Each user gets a daily limit (default 10 tailorings), and the default model is the cheapest one.
 - **Works without a backend.** With no Supabase settings the site runs in demo mode: browsing, match scores and the tracker work, with everything stored in the visitor's browser.
 
 ## Architecture
 
 ```
-GitHub Actions (every 6h) ──► Remote OK + Jobicy APIs ──► data/jobs.json ──► GitHub Pages (static site)
+GitHub Actions (every 6h) ──► Greenhouse / Lever / Ashby company feeds ──► data/jobs.json ──► GitHub Pages (static site)
                                                                                    │
 Browser: index.html + app.js ── match scores (lib/match.js, runs locally) ─────────┤
                               └─ sign in, profile, tracker ──► Supabase Auth + Postgres (row-level security)
@@ -65,7 +65,7 @@ Note: GitHub pauses scheduled workflows on repos with no activity for 60 days. R
 
 - Email alerts for new high-match jobs
 - PDF resume upload (parsed in the browser)
-- More job sources that allow republishing
+- More companies (add one in `scripts/companies.json`: the board name is the part after the slash in its jobs.lever.co, jobs.ashbyhq.com or boards.greenhouse.io URL)
 - Interview practice for saved jobs
 
 ## License

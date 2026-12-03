@@ -16,6 +16,8 @@ function h(tag, props, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
   return el;
 }
+// Jobs from companies' own hiring systems: Apply goes straight to the employer.
+const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby'].includes(job && job.source);
 const safeHref = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
 const ago = (iso) => {
   if (!iso) return '';
@@ -247,7 +249,7 @@ function card({ job, match }) {
         eligNode(job),
         job.postedAt ? h('span', null, ago(job.postedAt)) : null,
         money(job) ? h('span', null, money(job)) : null,
-        h('span', null, 'via ' + job.source)),
+        isDirect(job) ? h('span', { class: 'direct', title: 'Apply link goes straight to the company' }, 'Direct apply') : h('span', null, 'via ' + job.source)),
       match && match.matched.length ? h('div', { class: 'tags' }, match.matched.slice(0, 4).map((s) => h('span', { class: 'tag match' }, '✓ ' + s))) : null
     ),
     h('div', { class: 'side' },
@@ -312,7 +314,7 @@ function renderDrawer() {
     h('button', { class: 'btn ghost small close', onclick: closeJob, 'aria-label': 'Close' }, '✕ Close'),
     h('div', { style: 'display:flex;gap:14px;align-items:center;padding-right:90px' }, logo(job), h('div', null, h('h2', null, job.title), h('div', { class: 'meta' }, h('span', null, job.company), eligNode(job), job.postedAt ? h('span', null, 'posted ' + ago(job.postedAt)) : null, money(job) ? h('span', null, money(job)) : null, job.type ? h('span', null, job.type) : null))),
     h('div', { class: 'd-actions' },
-      href ? h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => { if (S.openJob === job) renderDrawer(); }, 400) }, `Apply on ${job.source} ↗`) : null,
+      href ? h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener', onclick: () => setTimeout(() => { if (S.openJob === job) renderDrawer(); }, 400) }, isDirect(job) ? `Apply at ${job.company} ↗` : `Apply on ${job.source} ↗`) : null,
       h('button', { class: 'btn', onclick: () => toggleSave(job) }, saved ? '★ Saved' : '☆ Save'),
       saved && !applied ? h('button', { class: 'btn', onclick: () => markApplied(job) }, '✓ I applied') : null,
       applied ? h('span', { class: 'tag match' }, 'Status: ' + saved.status) : null
@@ -342,7 +344,7 @@ function renderDrawer() {
 
   // description + credit
   sections.push(h('section', null, h('h3', null, 'Job description'), h('div', { class: 'desc' }, job.description || 'No description provided.'),
-    h('p', { class: 'muted small' }, `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null)));
+    h('p', { class: 'muted small' }, isDirect(job) ? `Posted by ${job.company} on their own hiring page. ` : `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null)));
 
   $('#drawerInner').replaceChildren(head, h('div', { class: 'd-body' }, sections));
 }

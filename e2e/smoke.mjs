@@ -22,7 +22,7 @@ await check('site loads and shows jobs', async () => {
   assert.ok(await page.locator('.card').count() > 0);
 });
 
-await check('every job links to an https posting', async () => {
+await check('every job links to the company over https', async () => {
   const urls = await page.evaluate(async () => {
     let res = await fetch('data/jobs.json');
     if (!res.ok) res = await fetch('data/sample-jobs.json');
@@ -30,6 +30,8 @@ await check('every job links to an https posting', async () => {
   });
   assert.ok(urls.length > 0);
   assert.ok(urls.every((u) => /^https:\/\//.test(u)), 'found a non-https job link');
+  const middleman = urls.filter((u) => /jobicy\.com|remoteok\.com|remotive\.com|indeed\.com|ziprecruiter\.com/i.test(u));
+  assert.deepEqual(middleman, [], 'job links must go to the company, not a job board');
 });
 
 await check('saving a profile turns on match scores', async () => {

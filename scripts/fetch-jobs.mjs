@@ -1,65 +1,103 @@
-// Pulls remote jobs from public job-board APIs and writes data/jobs.json.
-// Runs in GitHub Actions every 6 hours, so the boards get a handful of
-// requests a day instead of one per visitor.
+// Pulls remote jobs straight from companies' own hiring pages and writes data/jobs.json.
+// Runs in GitHub Actions every 6 hours, so each company gets a few requests a day
+// instead of one per visitor.
 //
-// Sources and their terms (we follow both):
-//   Remote OK - link back to the job on Remote OK and name Remote OK as the source
-//   Jobicy    - credit Jobicy with a direct link; apply buttons go to the Jobicy job URL
+// Sources: the public job-board feeds of Greenhouse, Lever and Ashby, the hiring
+// systems companies use to post their jobs. No middleman job boards: every "Apply"
+// link is the company's own job page and application form.
+// The list of companies is in scripts/companies.json.
 //
 // Usage: node scripts/fetch-jobs.mjs [--fallback https://<site>/data/jobs.json]
 
-import { writeFile, mkdir } from 'node:fs/promises';
-import { fromRemoteOK, fromJobicy, dedupe } from '../lib/normalize.mjs';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { fromGreenhouse, fromLever, fromAshby, dedupe } from '../lib/normalize.mjs';
 
 const UA = 'RemoteRunway/1.0 (+https://github.com/coclaussen-source/remote-runway)';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
+const MAX_AGE_DAYS = 60;
+const MAX_JOBS = 1500;
+const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby']);
 
 async function getJson(url) {
   const res = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
 
-async function remoteOK() {
-  const data = await getJson('https://remoteok.com/api');
-  return data.slice(1).map(fromRemoteOK).filter(Boolean); // first element is the legal notice
+const PLATFORMS = {
+  greenhouse: {
+    url: (b) => `https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(b)}/jobs?content=true`,
+    jobs: (d) => d.jobs || [],
+    norm: fromGreenhouse
+  },
+  lever: {
+    url: (b) => `https://api.lever.co/v0/postings/${encodeURIComponent(b)}?mode=json`,
+    jobs: (d) => (Array.isArray(d) ? d : []),
+    norm: fromLever
+  },
+  ashby: {
+    url: (b) => `https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b)}?includeCompensation=true`,
+    jobs: (d) => d.jobs || [],
+    norm: fromAshby
+  }
+};
+
+export function newestPerCompany(jobs, limit = PER_COMPANY) {
+  return [...jobs].sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt))).slice(0, limit);
 }
 
-async function jobicy(pages = 3) {
-  const out = [];
-  let cursor = '';
-  for (let i = 0; i < pages; i++) {
-    const data = await getJson('https://jobicy.com/api/jobs?count=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
-    out.push(...(data.jobs || []).map(fromJobicy).filter(Boolean));
-    if (!data.hasMore || !data.nextCursor) break;
-    cursor = data.nextCursor;
-    await sleep(1500);
-  }
-  return out;
+async function fetchBoard(platform, board, company) {
+  const p = PLATFORMS[platform];
+  const data = await getJson(p.url(board));
+  const cutoff = Date.now() - MAX_AGE_DAYS * 86400000;
+  const jobs = p.jobs(data)
+    .map((j) => p.norm(j, board, company))
+    .filter((j) => j && j.url && (!j.postedAt || Date.parse(j.postedAt) >= cutoff));
+  return newestPerCompany(jobs);
+}
+
+async function pool(tasks, size) {
+  const results = [];
+  let i = 0;
+  await Promise.all(Array.from({ length: size }, async () => {
+    while (i < tasks.length) { const t = tasks[i++]; results.push(await t()); }
+  }));
+  return results;
 }
 
 async function main() {
   const fallbackIdx = process.argv.indexOf('--fallback');
   const fallbackUrl = fallbackIdx > -1 ? process.argv[fallbackIdx + 1] : '';
-  const sources = { 'Remote OK': remoteOK, Jobicy: jobicy };
-  const all = [];
-  const report = {};
-  for (const [name, fn] of Object.entries(sources)) {
-    try {
-      const jobs = await fn();
-      all.push(...jobs);
-      report[name] = jobs.length;
-    } catch (err) {
-      report[name] = 'failed: ' + err.message;
+  const companies = JSON.parse(await readFile(new URL('./companies.json', import.meta.url), 'utf8'));
+
+  const tasks = [];
+  for (const platform of Object.keys(PLATFORMS)) {
+    for (const [board, name] of Object.entries(companies[platform] || {})) {
+      tasks.push(async () => {
+        try { return { platform, board, jobs: await fetchBoard(platform, board, name) }; }
+        catch (err) { return { platform, board, error: err.message, jobs: [] }; }
+      });
     }
   }
-  let jobs = dedupe(all).sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt)));
+  const results = await pool(tasks, 8);
+
+  const report = { companies: tasks.length, withRemoteJobs: 0, noRemoteJobs: [], failed: [] };
+  const all = [];
+  for (const r of results) {
+    if (r.error) report.failed.push(`${r.platform}/${r.board}: ${r.error}`);
+    else if (!r.jobs.length) report.noRemoteJobs.push(`${r.platform}/${r.board}`);
+    else report.withRemoteJobs++;
+    all.push(...r.jobs);
+  }
+  let jobs = dedupe(all).sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt))).slice(0, MAX_JOBS);
 
   if (!jobs.length && fallbackUrl) {
-    // Every source failed: keep serving the last good list instead of an empty site.
+    // Every company failed: keep serving the last good list instead of an empty site.
+    // Only reuse jobs that link straight to the company.
     try {
       const prev = await getJson(fallbackUrl);
-      jobs = prev.jobs || [];
+      jobs = (prev.jobs || []).filter((j) => DIRECT.has(j.source));
       report.fallback = `reused ${jobs.length} jobs from ${fallbackUrl}`;
     } catch (err) {
       report.fallback = 'failed: ' + err.message;
@@ -69,10 +107,7 @@ async function main() {
   await mkdir(new URL('../data/', import.meta.url), { recursive: true });
   await writeFile(new URL('../data/jobs.json', import.meta.url), JSON.stringify({
     updatedAt: new Date().toISOString(),
-    sources: [
-      { name: 'Remote OK', url: 'https://remoteok.com' },
-      { name: 'Jobicy', url: 'https://jobicy.com' }
-    ],
+    sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby)', url: '' }],
     count: jobs.length,
     jobs
   }));
@@ -80,4 +115,4 @@ async function main() {
   if (!jobs.length) console.warn('WARNING: no jobs fetched; the site will show its sample jobs until the next run.');
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
