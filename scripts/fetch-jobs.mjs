@@ -16,7 +16,7 @@ import { fromGreenhouse, fromLever, fromAshby, dedupe } from '../lib/normalize.m
 const UA = 'RemoteRunway/1.0 (+https://github.com/coclaussen-source/remote-runway)';
 const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
 const MAX_AGE_DAYS = 60;
-const MAX_JOBS = 1500;
+const MAX_JOBS = 1100; // enough to say "1,000+ jobs" with room to spare
 const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby']);
 
 async function getJson(url) {
