@@ -153,7 +153,9 @@ async function main() {
     count: jobs.length,
     jobs
   }));
-  console.log(JSON.stringify({ total: jobs.length, ...report }, null, 2));
+  const bySource = {};
+  for (const j of jobs) bySource[j.source] = (bySource[j.source] || 0) + 1;
+  console.log(JSON.stringify({ total: jobs.length, bySource, ...report }, null, 2));
   if (!jobs.length) console.warn('WARNING: no jobs fetched; the site will show its sample jobs until the next run.');
 }
 
