@@ -1,10 +1,10 @@
-# Remote Runway
+# Remote Freeway
 
 **Find remote jobs you can actually get, and apply with honest AI help.**
 
-**Live site:** https://coclaussen-source.github.io/remote-runway/
+**Live site:** https://remotefreeway.com/
 
-Remote Runway is a free web app that pulls fresh remote jobs every few hours, ranks them by how well they fit you, hides jobs you aren't allowed to work from your country, and helps you tailor each application with AI. You always apply on the original posting and click Submit yourself.
+Remote Freeway is a free web app that pulls fresh remote jobs every few hours, ranks them by how well they fit you, hides jobs you aren't allowed to work from your country, and helps you tailor each application with AI. You always apply on the original posting and click Submit yourself.
 
 ## What it does
 
@@ -19,9 +19,9 @@ Remote Runway is a free web app that pulls fresh remote jobs every few hours, ra
 
 ## Design decisions
 
-- **No auto-submitting.** Bots that apply for you break LinkedIn's User Agreement, which bans automated tools, and can get your account restricted. They also send out applications nobody read. Remote Runway prepares the application, and the person reviews it and submits it.
+- **No auto-submitting.** Bots that apply for you break LinkedIn's User Agreement, which bans automated tools, and can get your account restricted. They also send out applications nobody read. Remote Freeway prepares the application, and the person reviews it and submits it.
 - **Honest by default.** The AI prompt forbids inventing employers, titles, tools, numbers or credentials. Anything the job asks for that the resume doesn't show goes in a "Gaps to be ready for" list.
-- **No middlemen.** Job aggregators make you sign up (or pay) before you can apply, and their APIs require linking back to them. Remote Runway reads jobs from the hiring systems companies post to themselves, so every Apply link is the employer's real application form. Each company's feed is fetched 4 times a day by one server, not on every page view.
+- **No middlemen.** Job aggregators make you sign up (or pay) before you can apply, and their APIs require linking back to them. Remote Freeway reads jobs from the hiring systems companies post to themselves, so every Apply link is the employer's real application form. Each company's feed is fetched 4 times a day by one server, not on every page view.
 - **Costs stay capped.** The Claude API key lives only in a Supabase Edge Function, never in the browser. Each user gets a daily limit (default 10 tailorings), and the default model is the cheapest one.
 - **Works without a backend.** With no Supabase settings the site runs in demo mode: browsing, match scores and the tracker work, with everything stored in the visitor's browser.
 

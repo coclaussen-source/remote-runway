@@ -1,4 +1,4 @@
--- Remote Runway database schema (Supabase / Postgres)
+-- Remote Freeway database schema (Supabase / Postgres)
 -- Paste into Supabase > SQL Editor > New query > Run.
 -- Every table has row-level security: people can only ever see and change their own rows.
 

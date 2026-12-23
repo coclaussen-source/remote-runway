@@ -1,4 +1,4 @@
-// Remote Runway - UI
+// Remote Freeway - UI
 import { createStore } from './lib/store.js';
 import { scoreJob, eligibility, profileSkills, findSkills, REGIONS } from './lib/match.js';
 import { startStats, countEvent } from './lib/stats.js';
