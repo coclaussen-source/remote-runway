@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Remote Runway</title>
+  <meta name="description" content="Why Remote Runway exists, how it finds jobs, and who built it.">
+  <link rel="canonical" href="https://coclaussen-source.github.io/remote-runway/about.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Remote Runway">
+  <meta property="og:title" content="About Remote Runway">
+  <meta property="og:description" content="A free remote job finder where every Apply button goes straight to the company.">
+  <meta property="og:image" content="https://coclaussen-source.github.io/remote-runway/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Remote Runway home">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="currentColor"/><path d="M6 17 L12 7 L18 17" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Remote Runway</span>
+    </a>
+    <nav class="tabs"><a href="./#jobs">Browse jobs</a></nav>
+  </header>
+
+  <main class="page">
+    <h1>About Remote Runway</h1>
+    <p class="lead">A free remote job finder where every Apply button goes straight to the company. No account to browse or apply, no paywall, no middleman.</p>
+
+    <h2>Why it exists</h2>
+    <p>Looking for remote work, you find a job you like, click Apply, and land on a job board instead of the company's application. It wants you to create an account. Some want a monthly fee before they'll show you the full listing.</p>
+    <p>Remote Runway skips that step. If a company is hiring, you apply where the company wants you to apply.</p>
+
+    <h2>How it works</h2>
+    <ul>
+      <li><b>Jobs come from the source.</b> Most companies post their openings through hiring systems such as Greenhouse, Lever and Ashby. Those systems publish public job feeds, and Remote Runway reads them for 100+ companies that hire remotely.</li>
+      <li><b>Fresh every 6 hours.</b> New jobs show up and filled ones drop off automatically.</li>
+      <li><b>Remote only.</b> Office and hybrid jobs are filtered out. The location filter hides jobs that aren't open to where you live.</li>
+      <li><b>Honest match scores.</b> Add your skills under Profile and each job shows which skills it asks for that you have, and which you're missing.</li>
+      <li><b>Your data stays with you.</b> Your profile and saved jobs are kept in your own browser. See the <a href="privacy.html">privacy page</a>.</li>
+    </ul>
+    <p class="muted">Remote Runway isn't affiliated with the companies listed. Job details come from their public job pages, so check the posting before you apply.</p>
+
+    <h2>Who built it</h2>
+    <p>I'm Casey Claussen. I spent 11 years in automotive manufacturing, on the production floor, in the warehouse and working with robotic cells, then 5 years in software support handling the hardest escalations. Both jobs taught me the same thing: when a process wastes people's time, you fix the process.</p>
+    <p>I built Remote Runway with AI as my coding partner. The code is open on <a href="https://github.com/coclaussen-source/remote-runway" target="_blank" rel="noopener">GitHub</a>.</p>
+
+    <h2 id="contact">Contact</h2>
+    <ul>
+      <li><b>Found a bad job listing?</b> Open the job and click <i>Report it</i>, or email me.</li>
+      <li><b>Does your company hire remote and isn't on here?</b> Send me your careers page.</li>
+      <li><b>Ideas, bugs or just want to say hi:</b> I'd love to hear it.</li>
+    </ul>
+    <p>Email: <a id="contactEmail" href="#contact">click to show</a> · LinkedIn: <a href="https://www.linkedin.com/in/casey-claussen-561864188" target="_blank" rel="noopener">Casey Claussen</a></p>
+  </main>
+
+  <footer class="foot">
+    <p><a href="./">Browse jobs</a> · <a href="about.html">About</a> · <a href="privacy.html">Privacy</a></p>
+  </footer>
+  <script>
+    // Email is assembled on the page so simple spam bots can't read it from the HTML.
+    (function () {
+      var a = document.getElementById('contactEmail');
+      var e = ['coclaussen', 'gmail.com'].join('@');
+      a.textContent = e;
+      a.href = 'mailto:' + e + '?subject=' + encodeURIComponent('Remote Runway');
+    })();
+  </script>
+</body>
+</html>

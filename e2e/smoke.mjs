@@ -76,6 +76,29 @@ await check('save, mark applied, and see it in the tracker', async () => {
   assert.equal(await page.innerText('#savedCount'), '1');
 });
 
+await check('each job has a Report it link with the job filled in', async () => {
+  await page.goto(BASE + '#jobs');
+  await page.waitForSelector('.card');
+  await page.locator('.card').first().click();
+  const href = await page.locator('.drawer.open a', { hasText: 'Report it' }).first().getAttribute('href');
+  assert.match(href || '', /^mailto:[^?]+@[^?]+\?subject=Problem%20with%20a%20job/);
+  assert.match(decodeURIComponent(href), /Link: https:\/\//);
+});
+
+await check('About and Privacy pages load, link preview is set, no "Demo mode" shown', async () => {
+  for (const p of ['about.html', 'privacy.html', 'assets/og.png', 'assets/icon-180.png']) {
+    const r = await page.request.get(BASE + p);
+    assert.equal(r.status(), 200, p);
+  }
+  await page.goto(BASE);
+  await page.waitForSelector('.card');
+  const og = await page.locator('meta[property="og:image"]').getAttribute('content');
+  assert.match(og, /^https:\/\/.+\/assets\/og\.png$/);
+  assert.doesNotMatch(await page.locator('body').innerText(), /demo mode/i);
+  await page.goto(BASE + 'about.html');
+  assert.match(await page.locator('#contactEmail').getAttribute('href'), /^mailto:.+@/);
+});
+
 await check('no JavaScript errors', async () => {
   assert.deepEqual(errors, []);
 });

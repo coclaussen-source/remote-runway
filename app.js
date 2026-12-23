@@ -17,6 +17,14 @@ function h(tag, props, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
   return el;
 }
+// "Report it" opens a ready-to-send email with the job's details filled in.
+const CONTACT = ['coclaussen', 'gmail.com'].join('@');
+function reportHref(job) {
+  const subject = `Problem with a job: ${job.company} - ${job.title}`;
+  const body = `What's wrong (expired, not remote, scam, wrong location, other):\n\n\n---\nJob: ${job.title}\nCompany: ${job.company}\nLink: ${job.url}\nID: ${job.id}`;
+  return `mailto:${CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 // Jobs from companies' own hiring systems: Apply goes straight to the employer.
 const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby'].includes(job && job.source);
 const safeHref = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
@@ -111,7 +119,7 @@ function renderChrome() {
   const acct = $('#account');
   acct.replaceChildren();
   if (S.store.mode === 'demo') {
-    acct.append(h('span', { class: 'tag', title: 'Accounts are not connected on this copy of the site' }, 'Demo mode'));
+    acct.append(h('span', { class: 'tag', title: 'Browse and apply without an account' }, 'Free · no sign-up'));
   } else if (S.user) {
     acct.append(h('span', { class: 'muted small' }, S.user.email), h('button', { class: 'btn ghost small', onclick: async () => { await S.store.signOut(); toast('Signed out'); } }, 'Sign out'));
   } else {
@@ -124,7 +132,7 @@ function renderChrome() {
   const b = $('#banner');
   b.replaceChildren();
   if (S.store.mode === 'demo') {
-    b.append(h('div', { class: 'banner info' }, h('b', null, 'Demo mode.'), ' No account needed: your profile and saved jobs stay in this browser. AI tailoring switches on when accounts are connected.'));
+    if (!S.profile) b.append(h('div', { class: 'banner info' }, h('b', null, 'No account needed.'), ' Add your skills under Profile to see match scores. Your profile and saved jobs stay private in this browser.'));
   }
   if (S.sample) b.append(h('div', { class: 'banner warn' }, 'Showing a small set of sample jobs. Live jobs load once the site is deployed.'));
 }
@@ -158,7 +166,7 @@ function renderJobs() {
     parts.push(h('section', { class: 'hero' },
       h('div', null,
         h('h1', null, 'Find remote jobs you can actually get.'),
-        h('p', null, 'Fresh remote jobs every few hours, ranked by how well they fit you, filtered to where you’re allowed to work. Then honest AI help to tailor each application. You always click Submit yourself.'),
+        h('p', null, 'Fresh remote jobs every 6 hours, ranked by how well they fit you and filtered to where you’re allowed to work. Every Apply button goes straight to the company. No sign-up, no paywall.'),
         h('div', { class: 'cta' },
           S.store.mode === 'cloud'
             ? h('button', { class: 'btn primary', onclick: () => openAuth('signup') }, 'Create free account')
@@ -169,7 +177,7 @@ function renderJobs() {
       h('ul', null,
         h('li', null, h('span', { class: 'dot' }, '1'), h('div', null, h('b', null, 'Match scores you can check'), h('span', { class: 'muted small' }, 'See which of your skills match each job and which are missing.'))),
         h('li', null, h('span', { class: 'dot' }, '2'), h('div', null, h('b', null, 'Only jobs open to you'), h('span', { class: 'muted small' }, 'Hide “UK only” jobs when you live in Ohio.'))),
-        h('li', null, h('span', { class: 'dot' }, '3'), h('div', null, h('b', null, 'Tailored, never made up'), h('span', { class: 'muted small' }, 'Resume bullets, cover letter and screening answers built only from your real experience.'))),
+        h('li', null, h('span', { class: 'dot' }, '3'), h('div', null, h('b', null, 'Straight to the company'), h('span', { class: 'muted small' }, 'Apply on the company’s own hiring page. No job-board account, no middleman.'))),
         h('li', null, h('span', { class: 'dot' }, '4'), h('div', null, h('b', null, 'Track every application'), h('span', { class: 'muted small' }, 'Saved, applied, interviewing, offer.')))
       )
     ));
@@ -345,7 +353,9 @@ function renderDrawer() {
 
   // description + credit
   sections.push(h('section', null, h('h3', null, 'Job description'), h('div', { class: 'desc' }, job.description || 'No description provided.'),
-    h('p', { class: 'muted small' }, isDirect(job) ? `Posted by ${job.company} on their own hiring page. ` : `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null)));
+    h('p', { class: 'muted small' }, isDirect(job) ? `Posted by ${job.company} on their own hiring page. ` : `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null),
+    h('p', { class: 'muted small' }, 'Something wrong with this job? Expired, not really remote, or looks like a scam? ',
+      h('a', { href: reportHref(job), onclick: () => countEvent('report-job', `${job.company}: ${job.title}`) }, 'Report it'), '.')));
 
   $('#drawerInner').replaceChildren(head, h('div', { class: 'd-body' }, sections));
 }
@@ -354,7 +364,7 @@ function tailorSection(job) {
   const T = S.tailor;
   const sec = h('section', null, h('h3', null, 'Tailor my application'));
   if (S.store.mode === 'demo') {
-    sec.append(h('p', { class: 'muted' }, 'AI tailoring needs an account, and accounts aren’t switched on for this copy of the site yet.'));
+    sec.append(h('p', { class: 'muted' }, 'AI help tailoring your resume for this job is coming soon.'));
     return sec;
   }
   if (!S.user) {
