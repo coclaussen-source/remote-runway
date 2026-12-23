@@ -99,6 +99,14 @@ await check('About and Privacy pages load, link preview is set, no "Demo mode" s
   assert.match(await page.locator('#contactEmail').getAttribute('href'), /^mailto:.+@/);
 });
 
+await check('every job card shows how long ago it was posted', async () => {
+  await page.goto(BASE + '#jobs');
+  await page.waitForSelector('.card');
+  const metas = await page.locator('.card .meta').allInnerTexts();
+  const missing = metas.filter((m) => !/Posted (today|yesterday|\d+ days ago|\d+ mo ago)/.test(m));
+  assert.deepEqual(missing, [], 'cards without a posting age');
+});
+
 await check('no JavaScript errors', async () => {
   assert.deepEqual(errors, []);
 });

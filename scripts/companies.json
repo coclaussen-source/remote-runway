@@ -1,5 +1,5 @@
 {
- "_note": "Companies whose public hiring pages we read. Key = the board name in the company's own job-page URL, value = display name. Add a company: find its jobs page on boards.greenhouse.io / jobs.lever.co / jobs.ashbyhq.com and add the name after the slash.",
+ "_note": "Companies whose public hiring pages we read. Key = the board name in the company's own job-page URL, value = display name. Add a company: find its jobs page on boards.greenhouse.io / jobs.lever.co / jobs.ashbyhq.com / jobs.smartrecruiters.com / apply.workable.com and add the name after the slash. Only add the actual employer, never a staffing agency or job aggregator.",
  "greenhouse": {
   "gitlab": "GitLab",
   "canonical": "Canonical",
@@ -128,5 +128,21 @@
   "docebo": "Docebo",
   "scribe": "Scribe",
   "restream": "Restream"
+ },
+ "smartrecruiters": {
+  "BoschGroup": "Bosch",
+  "AbbVie": "AbbVie",
+  "Sutherland": "Sutherland",
+  "NielsenIQ": "NielsenIQ",
+  "Experian": "Experian",
+  "AveryDennison": "Avery Dennison",
+  "Freshworks": "Freshworks",
+  "DeliveryHero": "Delivery Hero",
+  "Endava": "Endava",
+  "Sodexo": "Sodexo",
+  "Canva": "Canva"
+ },
+ "workable": {
+  "awesomemotive": "Awesome Motive"
  }
 }

@@ -2,7 +2,7 @@
 // Runs in GitHub Actions every 6 hours, so each company gets a few requests a day
 // instead of one per visitor.
 //
-// Sources: the public job-board feeds of Greenhouse, Lever and Ashby, the hiring
+// Sources: the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters and Workable, the hiring
 // systems companies use to post their jobs. No middleman job boards: every "Apply"
 // link is the company's own job page and application form.
 // The list of companies is in scripts/companies.json.
@@ -11,16 +11,16 @@
 
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { fromGreenhouse, fromLever, fromAshby, dedupe } from '../lib/normalize.mjs';
+import { fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, dedupe } from '../lib/normalize.mjs';
 
 const UA = 'RemoteFreeway/1.0 (+https://github.com/coclaussen-source/remote-runway)';
 const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
 const MAX_AGE_DAYS = 60;
 const MAX_JOBS = 1100; // enough to say "1,000+ jobs" with room to spare
-const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby']);
+const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable']);
 
-async function getJson(url) {
-  const res = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+async function getJson(url, init = {}) {
+  const res = await fetch(url, { ...init, headers: { 'user-agent': UA, accept: 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -47,14 +47,56 @@ export function newestPerCompany(jobs, limit = PER_COMPANY) {
   return [...jobs].sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt))).slice(0, limit);
 }
 
+const fresh = (j) => j && j.url && (!j.postedAt || Date.parse(j.postedAt) >= Date.now() - MAX_AGE_DAYS * 86400000);
+
+// SmartRecruiters and Workable list jobs without descriptions, so we page through the list,
+// keep the newest remote ones, then fetch details only for those.
+async function detailsFor(items, getDetail) {
+  const out = [];
+  await pool(items.map((it) => async () => { let d = null; try { d = await getDetail(it); } catch (_) { /* keep the job without a description */ } out.push([it, d]); }), 4);
+  return out;
+}
+
+async function fetchSmartRecruiters(board, company) {
+  const base = `https://api.smartrecruiters.com/v1/companies/${encodeURIComponent(board)}/postings`;
+  const items = [];
+  for (let offset = 0, page = 0; page < 60; page++, offset += 100) {
+    const d = await getJson(`${base}?limit=100&offset=${offset}`);
+    const c = d.content || [];
+    items.push(...c);
+    if (!c.length || offset + 100 >= (d.totalFound || 0)) break;
+  }
+  const remote = items.filter((p) => p.location && p.location.remote === true && p.location.hybrid !== true)
+    .sort((a, b) => String(b.releasedDate).localeCompare(String(a.releasedDate))).slice(0, PER_COMPANY);
+  const pairs = await detailsFor(remote, (p) => getJson(`${base}/${encodeURIComponent(p.id)}`));
+  return newestPerCompany(pairs.map(([p, d]) => fromSmartRecruiters(p, d, board, company)).filter(fresh));
+}
+
+async function fetchWorkable(board, company) {
+  const base = `https://apply.workable.com/api/v3/accounts/${encodeURIComponent(board)}/jobs`;
+  const items = [];
+  let token;
+  for (let page = 0; page < 30; page++) {
+    const body = { query: '', location: [], department: [], worktype: [], remote: [] };
+    if (token) body.token = token;
+    const d = await getJson(base, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    items.push(...(d.results || []));
+    token = d.nextPage;
+    if (!token || !(d.results || []).length) break;
+  }
+  const remote = items.filter((j) => j.remote === true || String(j.workplace || '').toLowerCase() === 'remote')
+    .sort((a, b) => String(b.published).localeCompare(String(a.published))).slice(0, PER_COMPANY);
+  const pairs = await detailsFor(remote, (j) => getJson(`https://apply.workable.com/api/v2/accounts/${encodeURIComponent(board)}/jobs/${encodeURIComponent(j.shortcode)}`));
+  return newestPerCompany(pairs.map(([j, d]) => fromWorkable(j, d, board, company)).filter(fresh));
+}
+
+const CUSTOM = { smartrecruiters: fetchSmartRecruiters, workable: fetchWorkable };
+
 async function fetchBoard(platform, board, company) {
+  if (CUSTOM[platform]) return CUSTOM[platform](board, company);
   const p = PLATFORMS[platform];
   const data = await getJson(p.url(board));
-  const cutoff = Date.now() - MAX_AGE_DAYS * 86400000;
-  const jobs = p.jobs(data)
-    .map((j) => p.norm(j, board, company))
-    .filter((j) => j && j.url && (!j.postedAt || Date.parse(j.postedAt) >= cutoff));
-  return newestPerCompany(jobs);
+  return newestPerCompany(p.jobs(data).map((j) => p.norm(j, board, company)).filter(fresh));
 }
 
 async function pool(tasks, size) {
@@ -72,7 +114,7 @@ async function main() {
   const companies = JSON.parse(await readFile(new URL('./companies.json', import.meta.url), 'utf8'));
 
   const tasks = [];
-  for (const platform of Object.keys(PLATFORMS)) {
+  for (const platform of [...Object.keys(PLATFORMS), ...Object.keys(CUSTOM)]) {
     for (const [board, name] of Object.entries(companies[platform] || {})) {
       tasks.push(async () => {
         try { return { platform, board, jobs: await fetchBoard(platform, board, name) }; }
@@ -107,7 +149,7 @@ async function main() {
   await mkdir(new URL('../data/', import.meta.url), { recursive: true });
   await writeFile(new URL('../data/jobs.json', import.meta.url), JSON.stringify({
     updatedAt: new Date().toISOString(),
-    sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby)', url: '' }],
+    sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby, SmartRecruiters, Workable)', url: '' }],
     count: jobs.length,
     jobs
   }));

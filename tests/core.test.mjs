@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert';
-import { htmlToText, fromGreenhouse, fromLever, fromAshby, dedupe } from '../lib/normalize.mjs';
+import { htmlToText, fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, dedupe } from '../lib/normalize.mjs';
 import { newestPerCompany } from '../scripts/fetch-jobs.mjs';
 import { findSkills, scoreJob, eligibility, profileSkills } from '../lib/match.js';
 
@@ -28,6 +28,36 @@ test('Greenhouse, Lever and Ashby jobs link straight to the company and share on
   assert.deepStrictEqual([lv.salaryMin, lv.currency], [80000, 'CAD']);
   assert.match(lv.description, /• SQL/);
   assert.deepStrictEqual([ab.salaryMin, ab.salaryMax, ab.type], [90000, 120000, 'Full-Time']);
+});
+
+test('SmartRecruiters and Workable jobs link to the company page and keep the posting date', () => {
+  const sr = fromSmartRecruiters(
+    { id: '744000167947439', name: 'Support Analyst', company: { name: 'Freshworks' }, releasedDate: '2026-12-18T18:27:46.212Z', location: { city: 'Chicago', region: 'Illinois', country: 'us', remote: true, hybrid: false, fullLocation: 'Chicago, Illinois, United States' }, typeOfEmployment: { label: 'Full-time' }, function: { label: 'Other' }, department: { label: 'Support' } },
+    { postingUrl: 'https://jobs.smartrecruiters.com/Freshworks/744000167947439-support-analyst', jobAd: { sections: { companyDescription: { title: 'Company', text: '<p>About us</p>' }, jobDescription: { title: 'Job Description', text: '<p>Help customers</p>' }, qualifications: { title: 'Qualifications', text: '<ul><li>SQL</li></ul>' } } } },
+    'Freshworks', 'Freshworks');
+  assert.strictEqual(sr.url, 'https://jobs.smartrecruiters.com/Freshworks/744000167947439-support-analyst');
+  assert.strictEqual(sr.postedAt, '2026-12-18T18:27:46.212Z');
+  assert.strictEqual(sr.location, 'Remote - Chicago, Illinois, United States');
+  assert.match(sr.description, /Help customers/);
+  assert.match(sr.description, /• SQL/);
+  assert.doesNotMatch(sr.description, /About us/, 'company boilerplate is skipped');
+  assert.deepStrictEqual(sr.tags, ['support'], '"Other" is not a useful tag');
+  assert.strictEqual(fromSmartRecruiters({ id: '1', name: 'X', location: { remote: false } }, null, 'a', 'A'), null, 'office job left out');
+  assert.strictEqual(fromSmartRecruiters({ id: '1', name: 'X', location: { remote: true, hybrid: true } }, null, 'a', 'A'), null, 'hybrid job left out');
+
+  const wk = fromWorkable(
+    { shortcode: 'EAE33061D1', title: 'AI Engineer', remote: true, workplace: 'remote', published: '2026-11-09T00:00:00.000Z', type: 'full', department: ['Product'], locations: [{ city: 'Miami Beach', region: 'Florida', country: 'United States', hidden: false }, { country: 'India', hidden: false }] },
+    { description: '<p>Build things</p>', requirements: '<ul><li>Python</li></ul>' },
+    'awesomemotive', 'Awesome Motive');
+  assert.strictEqual(wk.url, 'https://apply.workable.com/awesomemotive/j/EAE33061D1/');
+  assert.strictEqual(wk.company, 'Awesome Motive');
+  assert.strictEqual(wk.postedAt, '2026-11-09T00:00:00.000Z');
+  assert.strictEqual(wk.type, 'Full-Time');
+  assert.strictEqual(wk.location, 'Remote - Miami Beach, Florida, United States; India');
+  assert.match(wk.description, /Build things[\s\S]*• Python/);
+  assert.strictEqual(fromWorkable({ shortcode: 'A', title: 'X', remote: false, workplace: 'on_site' }, null, 'a', 'A'), null);
+  // A job without details still shows up, just without a description
+  assert.strictEqual(fromWorkable({ shortcode: 'B', title: 'Y', remote: true }, null, 'a', 'A').description, '');
 });
 
 test('office and hybrid jobs are left out', () => {

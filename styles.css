@@ -173,3 +173,5 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
 .page ul { padding-left: 22px; }
 .page li { margin: 6px 0; }
 .page .lead { font-size: 18px; color: var(--muted); }
+.meta .posted.fresh { color: var(--good); font-weight: 600; }
+.meta .posted.old { color: var(--warn); }

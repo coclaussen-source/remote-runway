@@ -26,8 +26,15 @@ function reportHref(job) {
 }
 
 // Jobs from companies' own hiring systems: Apply goes straight to the employer.
-const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby'].includes(job && job.source);
+const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable'].includes(job && job.source);
 const safeHref = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
+// "Posted today", "Posted 3 days ago"; hover shows the exact date.
+const postedDate = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };
+const posted = (job) => {
+  if (!job.postedAt || Number.isNaN(Date.parse(job.postedAt))) return null;
+  const days = (Date.now() - Date.parse(job.postedAt)) / 86400000;
+  return h('span', { class: 'posted' + (days < 3 ? ' fresh' : days > 30 ? ' old' : ''), title: 'Posted ' + postedDate(job.postedAt) }, 'Posted ' + ago(job.postedAt));
+};
 const ago = (iso) => {
   if (!iso) return '';
   const d = (Date.now() - Date.parse(iso)) / 86400000;
@@ -256,7 +263,7 @@ function card({ job, match }) {
       h('div', { class: 'meta' },
         h('span', null, job.company),
         eligNode(job),
-        job.postedAt ? h('span', null, ago(job.postedAt)) : null,
+        posted(job),
         money(job) ? h('span', null, money(job)) : null,
         isDirect(job) ? h('span', { class: 'direct', title: 'Apply link goes straight to the company' }, 'Direct apply') : h('span', null, 'via ' + job.source)),
       match && match.matched.length ? h('div', { class: 'tags' }, match.matched.slice(0, 4).map((s) => h('span', { class: 'tag match' }, '✓ ' + s))) : null
@@ -321,7 +328,7 @@ function renderDrawer() {
 
   const head = h('div', { class: 'd-head' },
     h('button', { class: 'btn ghost small close', onclick: closeJob, 'aria-label': 'Close' }, '✕ Close'),
-    h('div', { style: 'display:flex;gap:14px;align-items:center;padding-right:90px' }, logo(job), h('div', null, h('h2', null, job.title), h('div', { class: 'meta' }, h('span', null, job.company), eligNode(job), job.postedAt ? h('span', null, 'posted ' + ago(job.postedAt)) : null, money(job) ? h('span', null, money(job)) : null, job.type ? h('span', null, job.type) : null))),
+    h('div', { style: 'display:flex;gap:14px;align-items:center;padding-right:90px' }, logo(job), h('div', null, h('h2', null, job.title), h('div', { class: 'meta' }, h('span', null, job.company), eligNode(job), job.postedAt ? h('span', { class: 'posted', title: 'Posted ' + postedDate(job.postedAt) }, `Posted ${ago(job.postedAt)} (${postedDate(job.postedAt)})`) : null, money(job) ? h('span', null, money(job)) : null, job.type ? h('span', null, job.type) : null))),
     h('div', { class: 'd-actions' },
       href ? h('a', { class: 'btn primary', href, target: '_blank', rel: 'noopener', onclick: () => countEvent('apply-click', `${job.company}: ${job.title}`) || setTimeout(() => { if (S.openJob === job) renderDrawer(); }, 400) }, isDirect(job) ? `Apply at ${job.company} ↗` : `Apply on ${job.source} ↗`) : null,
       h('button', { class: 'btn', onclick: () => toggleSave(job) }, saved ? '★ Saved' : '☆ Save'),
