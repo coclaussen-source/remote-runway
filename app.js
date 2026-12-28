@@ -2,6 +2,8 @@
 import { createStore } from './lib/store.js';
 import { scoreJob, eligibility, profileSkills, findSkills, REGIONS } from './lib/match.js';
 import { startStats, countEvent } from './lib/stats.js';
+import { FAMILIES } from './lib/families.js';
+import { jobPath } from './lib/slug.js';
 
 // ---------- tiny helpers ----------
 const $ = (sel) => document.querySelector(sel);
@@ -71,17 +73,7 @@ const S = {
   shown: 40, openJob: null, tailor: { busy: false, result: null, error: '', usage: null }
 };
 
-const FAMILIES = {
-  Support: /support|help ?desk|service desk|technical support|customer service|customer care/i,
-  'Customer success': /customer success|account manag|onboarding|implementation/i,
-  Engineering: /engineer|developer|devops|sre|software|full.?stack|front.?end|back.?end/i,
-  Data: /data|analyst|analytics|bi |machine learning|scientist/i,
-  Design: /design|ux|ui\b|product designer/i,
-  Marketing: /marketing|seo|content|copywriter|social media|growth/i,
-  Sales: /sales|account executive|business development|sdr|bdr/i,
-  Operations: /operations|ops\b|project manager|program manager|coordinator|assistant/i,
-  'Finance & HR': /finance|accountant|accounting|bookkeep|payroll|recruit|talent|hr\b|people/i
-};
+
 
 // ---------- data loading ----------
 async function loadJobs() {
@@ -360,7 +352,8 @@ function renderDrawer() {
 
   // description + credit
   sections.push(h('section', null, h('h3', null, 'Job description'), h('div', { class: 'desc' }, job.description || 'No description provided.'),
-    h('p', { class: 'muted small' }, isDirect(job) ? `Posted by ${job.company} on their own hiring page. ` : `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null),
+    h('p', { class: 'muted small' }, isDirect(job) ? `Posted by ${job.company} on their own hiring page. ` : `Posted on ${job.source}. `, href ? h('a', { href, target: '_blank', rel: 'noopener' }, 'View the original posting ↗') : null,
+      S.sample ? null : [' · ', h('a', { href: jobPath(job) }, 'Link to this job')]),
     h('p', { class: 'muted small' }, 'Something wrong with this job? Expired, not really remote, or looks like a scam? ',
       h('a', { href: reportHref(job), onclick: () => countEvent('report-job', `${job.company}: ${job.title}`) }, 'Report it'), '.')));
 

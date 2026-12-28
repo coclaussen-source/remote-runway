@@ -4,3 +4,4 @@ node_modules/
 Thumbs.db
 _site/
 data/jobs.json
+.build/

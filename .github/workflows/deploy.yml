@@ -43,7 +43,13 @@ jobs:
       - name: Prepare site
         run: |
           mkdir -p _site
-          cp -r index.html about.html privacy.html robots.txt sitemap.xml styles.css app.js config.js lib data assets _site/
+          cp -r index.html about.html privacy.html robots.txt sitemap.xml styles.css app.js config.js lib data assets ce6c4489222b4462f19d2cff48496e61.txt _site/
+
+      - name: Build job, category, location and company pages
+        run: |
+          node scripts/build-pages.mjs _site
+          curl -sf https://remotefreeway.com/sitemap.xml -o .build/old-sitemap.xml || true
+          node scripts/indexnow.mjs .build/old-sitemap.xml _site/sitemap.xml .build/indexnow.json
 
       - name: Browser test (headless Chrome)
         run: |
@@ -57,6 +63,12 @@ jobs:
         with:
           path: _site
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indexnow
+          path: .build/indexnow.json
+          retention-days: 1
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -66,3 +78,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Tell Bing / DuckDuckGo about new and removed pages, once they're live
+  indexnow:
+    needs: deploy
+    if: github.repository_owner == 'coclaussen-source'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: indexnow
+      - name: Ping IndexNow
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'content-type: application/json; charset=utf-8' --data @indexnow.json)
+          echo "IndexNow answered HTTP $code"
+          case "$code" in 200|202) ;; *) echo "::warning::IndexNow returned $code";; esac

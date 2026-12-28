@@ -175,3 +175,20 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
 .page .lead { font-size: 18px; color: var(--muted); }
 .meta .posted.fresh { color: var(--good); font-weight: 600; }
 .meta .posted.old { color: var(--warn); }
+
+/* Job, category, location and company pages (scripts/build-pages.mjs) */
+.page.seo { max-width: 900px; }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+.crumbs a { color: var(--muted); }
+.job-page h1 { margin-bottom: 6px; }
+.job-page .meta { font-size: 14px; }
+.apply-row { margin: 18px 0 6px; }
+.job-desc { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 22px 10px; margin: 22px 0; }
+.job-desc h2 { font-size: 17px; }
+.job-list { list-style: none; padding: 0; margin: 10px 0 18px; }
+.job-list li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 8px 0; }
+.job-list li > a { font-weight: 650; text-decoration: none; }
+.job-list li > a:hover { text-decoration: underline; }
+.grid-links { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 18px; }
+.grid-links li { margin: 2px 0; }
+.foot .browse p { margin: 6px 0; }

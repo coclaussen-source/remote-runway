@@ -17,6 +17,7 @@ const UA = 'RemoteFreeway/1.0 (+https://github.com/coclaussen-source/remote-runw
 const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
 const MAX_AGE_DAYS = 60;
 const MAX_JOBS = 1100; // enough to say "1,000+ jobs" with room to spare
+const SHORT_DESC = 3500; // characters of each description kept in data/jobs.json
 const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable']);
 
 async function getJson(url, init = {}) {
@@ -146,13 +147,18 @@ async function main() {
     }
   }
 
-  await mkdir(new URL('../data/', import.meta.url), { recursive: true });
-  await writeFile(new URL('../data/jobs.json', import.meta.url), JSON.stringify({
+  const meta = {
     updatedAt: new Date().toISOString(),
     sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby, SmartRecruiters, Workable)', url: '' }],
-    count: jobs.length,
-    jobs
-  }));
+    count: jobs.length
+  };
+  // The app downloads data/jobs.json on every visit, so it keeps a short description (enough for
+  // match scores). The job pages (scripts/build-pages.mjs) get the full text from .build/, which
+  // is not published.
+  await mkdir(new URL('../data/', import.meta.url), { recursive: true });
+  await mkdir(new URL('../.build/', import.meta.url), { recursive: true });
+  await writeFile(new URL('../data/jobs.json', import.meta.url), JSON.stringify({ ...meta, jobs: jobs.map((j) => ({ ...j, description: String(j.description || '').slice(0, SHORT_DESC) })) }));
+  await writeFile(new URL('../.build/jobs-full.json', import.meta.url), JSON.stringify({ ...meta, jobs }));
   const bySource = {};
   for (const j of jobs) bySource[j.source] = (bySource[j.source] || 0) + 1;
   console.log(JSON.stringify({ total: jobs.length, bySource, ...report }, null, 2));

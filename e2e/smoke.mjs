@@ -107,6 +107,30 @@ await check('every job card shows how long ago it was posted', async () => {
   assert.deepEqual(missing, [], 'cards without a posting age');
 });
 
+await check('job, category, location and company pages work', async () => {
+  for (const p of ['remote-jobs/', 'remote-jobs-in/usa/', 'companies/', 'sitemap.xml', 'robots.txt']) {
+    const r = await page.request.get(BASE + p);
+    assert.equal(r.status(), 200, p);
+  }
+  await page.goto(BASE + 'remote-jobs/');
+  assert.match(await page.locator('h1').innerText(), /Browse Remote Jobs/);
+  const jobHref = await page.locator('.job-list a').first().getAttribute('href');
+  assert.match(jobHref, /^\/jobs\/[a-z0-9-]+\/$/);
+  await page.goto(new URL(jobHref, BASE).href);
+  const apply = await page.locator('a.btn.primary').first().getAttribute('href');
+  assert.match(apply, /^https:\/\//, 'job page Apply links to the company');
+  assert.doesNotMatch(apply, /jobicy|remoteok|remotive|indeed|ziprecruiter/i);
+  for (const raw of await page.locator('script[type="application/ld+json"]').allTextContents()) {
+    const ld = JSON.parse(raw);
+    if (ld['@type'] === 'JobPosting') for (const k of ['title', 'description', 'datePosted', 'hiringOrganization', 'jobLocationType', 'applicantLocationRequirements']) assert.ok(ld[k], 'JobPosting missing ' + k);
+  }
+  const sm = await (await page.request.get(BASE + 'sitemap.xml')).text();
+  assert.match(sm, /<loc>https:\/\/remotefreeway\.com\/jobs\//, 'sitemap lists job pages');
+  await page.goto(BASE);
+  await page.waitForSelector('.card');
+  assert.ok(await page.locator('footer .browse a[href="/remote-jobs/customer-support/"]').count(), 'homepage links to category pages');
+});
+
 await check('no JavaScript errors', async () => {
   assert.deepEqual(errors, []);
 });
