@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://remotefreeway.com/sitemap.xml
