@@ -21,7 +21,7 @@ test('Greenhouse, Lever and Ashby jobs link straight to the company and share on
     assert.match(j.url, /^https:\/\/(job-boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com)\//);
     assert.match(j.location, /remote/i);
   }
-  assert.strictEqual(gh.company, 'Acme');
+  assert.strictEqual(gh.company, 'Acme Inc', 'our chosen name wins over the board title');
   assert.strictEqual(gh.description, 'Fix & help', 'escaped Greenhouse HTML is decoded');
   assert.strictEqual(lv.url, 'https://jobs.lever.co/beta/ab-1', 'Lever links to the job page, not a bare form');
   assert.strictEqual(lv.location, 'Remote - Toronto (Canada)');
