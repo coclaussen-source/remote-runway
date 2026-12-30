@@ -1,5 +1,5 @@
 {
- "_note": "Companies whose public hiring pages we read. Key = the board name in the company's own job-page URL, value = display name. Add a company: find its jobs page on boards.greenhouse.io / jobs.lever.co / jobs.ashbyhq.com / jobs.smartrecruiters.com / apply.workable.com and add the name after the slash. Only add the actual employer, never a staffing agency or job aggregator.",
+ "_note": "Companies whose public hiring pages we read. Key = the board name in the company's own job-page URL, value = display name. Add a company: find its jobs page on boards.greenhouse.io / jobs.lever.co / jobs.ashbyhq.com / jobs.smartrecruiters.com / apply.workable.com and add the name after the slash. For <name>.bamboohr.com, <name>.teamtailor.com and <name>.breezy.hr, add <name>. Only add the actual employer, never a staffing agency or job aggregator.",
  "greenhouse": {
   "gitlab": "GitLab",
   "canonical": "Canonical",
@@ -223,5 +223,21 @@
   "awesomemotive": "Awesome Motive",
   "huggingface": "Hugging Face",
   "zyte": "Zyte"
+ },
+ "bamboohr": {
+  "flyio": "Fly.io",
+  "headspin": "HeadSpin",
+  "prezi": "Prezi",
+  "animalz": "Animalz"
+ },
+ "teamtailor": {
+  "bunnynet": "bunny.net",
+  "two": "Two",
+  "yonder": "Yonder"
+ },
+ "breezy": {
+  "gaggle": "Gaggle",
+  "jibble-group": "Jibble",
+  "boldare": "Boldare"
  }
 }

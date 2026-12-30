@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert';
-import { htmlToText, fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, dedupe } from '../lib/normalize.mjs';
+import { htmlToText, fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, PLACEHOLDER, dedupe } from '../lib/normalize.mjs';
 import { newestPerCompany } from '../scripts/fetch-jobs.mjs';
 import { findSkills, scoreJob, eligibility, profileSkills } from '../lib/match.js';
 
@@ -58,6 +58,41 @@ test('SmartRecruiters and Workable jobs link to the company page and keep the po
   assert.strictEqual(fromWorkable({ shortcode: 'A', title: 'X', remote: false, workplace: 'on_site' }, null, 'a', 'A'), null);
   // A job without details still shows up, just without a description
   assert.strictEqual(fromWorkable({ shortcode: 'B', title: 'Y', remote: true }, null, 'a', 'A').description, '');
+});
+
+test('BambooHR, Teamtailor and Breezy jobs link to the company page, remote only', () => {
+  const bh = fromBambooHR(
+    { id: '35', jobOpeningName: 'Infrastructure Ops Engineer', locationType: '1', employmentStatusLabel: 'Full-Time', atsLocation: { country: 'United States' } },
+    { description: '<p>Run the fleet</p>', datePosted: '2026-12-01', locationType: '1' }, 'flyio', 'Fly.io');
+  assert.strictEqual(bh.url, 'https://flyio.bamboohr.com/careers/35');
+  assert.strictEqual(bh.location, 'Remote - United States');
+  assert.strictEqual(bh.postedAt, '2026-12-01T00:00:00.000Z');
+  assert.match(bh.description, /Run the fleet/);
+  assert.strictEqual(fromBambooHR({ id: '1', jobOpeningName: 'X', locationType: '0' }, null, 'a', 'A'), null, 'office job left out');
+  assert.strictEqual(fromBambooHR({ id: '1', jobOpeningName: 'X', locationType: '2' }, null, 'a', 'A'), null, 'hybrid job left out');
+
+  const item = `<title>Staff Software Engineer (Storage)</title><description>&lt;p&gt;Build &amp;amp; ship&lt;/p&gt;</description><pubDate>Mon, 07 Dec 2026 14:49:03 +0100</pubDate><link>https://bunnynet.teamtailor.com/jobs/6912345-staff-software-engineer</link><remoteStatus>fully</remoteStatus><guid>https://bunnynet.teamtailor.com/jobs/6912345</guid><tt:locations><tt:location><tt:city>Ljubljana</tt:city><tt:country>Slovenia</tt:country></tt:location></tt:locations>`;
+  const tt = fromTeamtailor(item, 'bunnynet', 'bunny.net');
+  assert.strictEqual(tt.url, 'https://bunnynet.teamtailor.com/jobs/6912345-staff-software-engineer');
+  assert.strictEqual(tt.id, 'tt-bunnynet-6912345');
+  assert.strictEqual(tt.location, 'Remote - Ljubljana, Slovenia');
+  assert.strictEqual(tt.postedAt, '2026-12-07T13:49:03.000Z');
+  assert.strictEqual(tt.description, 'Build & ship');
+  assert.strictEqual(fromTeamtailor(item.replace('fully', 'hybrid'), 'bunnynet', 'bunny.net'), null, 'hybrid job left out');
+
+  const bz = fromBreezy(
+    { id: '3e6a', name: 'Remote Mental Health Therapist - Florida', url: 'https://gaggle.breezy.hr/p/3e6a-remote-therapist', published_date: '2026-12-10T15:15:56.018Z', type: { name: 'Full-Time' }, location: { name: 'Jacksonville, FL', is_remote: true }, department: 'Clinical', salary: '$60,000 – $75,000 / year' },
+    { description: '<p>Support students</p>', datePosted: '2026-12-10' }, 'gaggle', 'Gaggle');
+  assert.strictEqual(bz.url, 'https://gaggle.breezy.hr/p/3e6a-remote-therapist');
+  assert.strictEqual(bz.location, 'Remote - Jacksonville, FL');
+  assert.deepStrictEqual([bz.salaryMin, bz.salaryMax, bz.currency], [60000, 75000, 'USD']);
+  assert.match(bz.description, /Support students/);
+  assert.strictEqual(fromBreezy({ id: '1', name: 'X', location: { is_remote: false } }, null, 'a', 'A'), null, 'office job left out');
+});
+
+test('placeholder postings are recognized', () => {
+  for (const t of ['Contact Us', 'General Application', 'Talent Pool - Product Engineer', 'Expression of Interest - Marketing Team', 'Evergreen Posting: Software Engineer', 'Initiativbewerbung (Festanstellung)']) assert.ok(PLACEHOLDER.test(t), t);
+  for (const t of ['Customer Support Specialist', 'General Manager', 'Talent Acquisition Specialist']) assert.ok(!PLACEHOLDER.test(t), t);
 });
 
 test('office and hybrid jobs are left out', () => {

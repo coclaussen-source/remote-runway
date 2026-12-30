@@ -28,7 +28,7 @@ function reportHref(job) {
 }
 
 // Jobs from companies' own hiring systems: Apply goes straight to the employer.
-const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable'].includes(job && job.source);
+const isDirect = (job) => ['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable', 'BambooHR', 'Teamtailor', 'Breezy'].includes(job && job.source);
 const safeHref = (u) => (typeof u === 'string' && /^https:\/\//i.test(u) ? u : null);
 // "Posted today", "Posted 3 days ago"; hover shows the exact date.
 const postedDate = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); };

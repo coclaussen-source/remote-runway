@@ -2,7 +2,8 @@
 // Runs in GitHub Actions every 6 hours, so each company gets a few requests a day
 // instead of one per visitor.
 //
-// Sources: the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters and Workable, the hiring
+// Sources: the public job feeds of Greenhouse, Lever, Ashby, SmartRecruiters, Workable, BambooHR,
+// Teamtailor and Breezy, the hiring
 // systems companies use to post their jobs. No middleman job boards: every "Apply"
 // link is the company's own job page and application form.
 // The list of companies is in scripts/companies.json.
@@ -11,14 +12,14 @@
 
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, dedupe } from '../lib/normalize.mjs';
+import { fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, dedupe, PLACEHOLDER } from '../lib/normalize.mjs';
 
 const UA = 'RemoteFreeway/1.0 (+https://github.com/coclaussen-source/remote-runway)';
 const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
 const MAX_AGE_DAYS = 60;
 const MAX_JOBS = 1100; // enough to say "1,000+ jobs" with room to spare
 const SHORT_DESC = 3500; // characters of each description kept in data/jobs.json
-const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable']);
+const DIRECT = new Set(['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable', 'BambooHR', 'Teamtailor', 'Breezy']);
 
 async function getJson(url, init = {}) {
   const res = await fetch(url, { ...init, headers: { 'user-agent': UA, accept: 'application/json', ...(init.headers || {}) }, signal: AbortSignal.timeout(30000) });
@@ -48,7 +49,7 @@ export function newestPerCompany(jobs, limit = PER_COMPANY) {
   return [...jobs].sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt))).slice(0, limit);
 }
 
-const fresh = (j) => j && j.url && (!j.postedAt || Date.parse(j.postedAt) >= Date.now() - MAX_AGE_DAYS * 86400000);
+const fresh = (j) => j && j.url && !PLACEHOLDER.test(j.title) && (!j.postedAt || Date.parse(j.postedAt) >= Date.now() - MAX_AGE_DAYS * 86400000);
 
 // SmartRecruiters and Workable list jobs without descriptions, so we page through the list,
 // keep the newest remote ones, then fetch details only for those.
@@ -91,7 +92,43 @@ async function fetchWorkable(board, company) {
   return newestPerCompany(pairs.map(([j, d]) => fromWorkable(j, d, board, company)).filter(fresh));
 }
 
-const CUSTOM = { smartrecruiters: fetchSmartRecruiters, workable: fetchWorkable };
+async function getText(url) {
+  const res = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+async function fetchBambooHR(board, company) {
+  const base = `https://${encodeURIComponent(board)}.bamboohr.com/careers`;
+  const list = (await getJson(`${base}/list`)).result || [];
+  const remote = list.filter((j) => String(j.locationType) === '1').slice(0, PER_COMPANY);
+  const pairs = await detailsFor(remote, async (j) => ((await getJson(`${base}/${encodeURIComponent(j.id)}/detail`)).result || {}).jobOpening);
+  return newestPerCompany(pairs.map(([j, d]) => fromBambooHR(j, d, board, company)).filter(fresh));
+}
+
+async function fetchTeamtailor(board, company) {
+  const xml = await getText(`https://${encodeURIComponent(board)}.teamtailor.com/jobs.rss`);
+  const items = xml.split('<item>').slice(1).map((x) => x.split('</item>')[0]);
+  return newestPerCompany(items.map((x) => fromTeamtailor(x, board, company)).filter(fresh));
+}
+
+// Breezy job pages carry Google job markup; that's where the description and date live.
+function jobLd(html) {
+  for (const m of String(html).matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { const d = JSON.parse(m[1]); const all = [].concat(d['@graph'] || d); const jp = all.find((x) => x && x['@type'] === 'JobPosting'); if (jp) return jp; } catch (_) { /* not JSON */ }
+  }
+  return null;
+}
+
+async function fetchBreezy(board, company) {
+  const list = await getJson(`https://${encodeURIComponent(board)}.breezy.hr/json`);
+  const remote = (Array.isArray(list) ? list : []).filter((j) => [j.location, ...(j.locations || [])].some((l) => l && l.is_remote))
+    .sort((a, b) => String(b.published_date).localeCompare(String(a.published_date))).slice(0, PER_COMPANY);
+  const pairs = await detailsFor(remote, async (j) => (j.url ? jobLd(await getText(j.url)) : null));
+  return newestPerCompany(pairs.map(([j, ld]) => fromBreezy(j, ld, board, company)).filter(fresh));
+}
+
+const CUSTOM = { smartrecruiters: fetchSmartRecruiters, workable: fetchWorkable, bamboohr: fetchBambooHR, teamtailor: fetchTeamtailor, breezy: fetchBreezy };
 
 async function fetchBoard(platform, board, company) {
   if (CUSTOM[platform]) return CUSTOM[platform](board, company);
@@ -149,7 +186,7 @@ async function main() {
 
   const meta = {
     updatedAt: new Date().toISOString(),
-    sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby, SmartRecruiters, Workable)', url: '' }],
+    sources: [{ name: 'Company hiring pages (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, BambooHR, Teamtailor, Breezy)', url: '' }],
     count: jobs.length
   };
   // The app downloads data/jobs.json on every visit, so it keeps a short description (enough for
