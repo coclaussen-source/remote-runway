@@ -156,6 +156,20 @@ function scored() {
   return out;
 }
 
+// Where the jobs come from, counted from the list itself so it can't go stale.
+const SOURCES = ['Greenhouse', 'Lever', 'Ashby', 'SmartRecruiters', 'Workable'];
+function sourcesStrip() {
+  const counts = SOURCES.map((name) => [name, S.jobs.filter((j) => j.source === name).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  if (!counts.length) return '';
+  const total = counts.reduce((sum, [, n]) => sum + n, 0);
+  const companies = new Set(S.jobs.filter((j) => SOURCES.includes(j.source)).map((j) => j.company)).size;
+  const fmt = (n) => n.toLocaleString('en-US');
+  return h('section', { class: 'sources', 'aria-labelledby': 'sourcesTitle' },
+    h('h2', { id: 'sourcesTitle' }, `${fmt(total)} remote jobs from ${fmt(companies)} companies, in one place`),
+    h('p', { class: 'muted' }, 'Companies post their openings through hiring systems like these. We check them every 6 hours, so you see the job at its source instead of a copy on a job board.'),
+    h('ul', null, counts.map(([name, n]) => h('li', null, h('b', null, name), h('span', { class: 'muted small' }, `${fmt(n)} ${n === 1 ? 'job' : 'jobs'}`)))));
+}
+
 function renderJobs() {
   const main = $('#main');
   const hasProfile = S.profile && (S.profile.target_roles || S.profile.resume_text || S.profile.skills);
@@ -165,7 +179,7 @@ function renderJobs() {
     parts.push(h('section', { class: 'hero' },
       h('div', null,
         h('h1', null, 'Find remote jobs you can actually get.'),
-        h('p', null, 'Fresh remote jobs every 6 hours, ranked by how well they fit you and filtered to where you’re allowed to work. Every Apply button goes straight to the company. No sign-up, no paywall.'),
+        h('p', null, 'We pull remote jobs from the hiring systems companies post to, all into one free list. Ranked by how well they fit you, filtered to where you can work, and every Apply button goes straight to the company. No sign-up, no paywall.'),
         h('div', { class: 'cta' },
           S.store.mode === 'cloud'
             ? h('button', { class: 'btn primary', onclick: () => openAuth('signup') }, 'Create free account')
@@ -180,6 +194,7 @@ function renderJobs() {
         h('li', null, h('span', { class: 'dot' }, '4'), h('div', null, h('b', null, 'Track every application'), h('span', { class: 'muted small' }, 'Saved, applied, interviewing, offer.')))
       )
     ));
+    parts.push(sourcesStrip());
   } else if (!hasProfile) {
     parts.push(h('div', { class: 'banner info', style: 'margin-bottom:16px' }, 'Add your target roles and resume to see match scores. ', h('a', { href: '#profile' }, 'Set up your profile →')));
   }

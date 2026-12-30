@@ -22,6 +22,20 @@ await check('site loads and shows jobs', async () => {
   assert.ok(await page.locator('.card').count() > 0);
 });
 
+await check('homepage says where the jobs come from, with counts that match the list', async () => {
+  const wrong = await page.evaluate(async () => {
+    let res = await fetch('data/jobs.json');
+    if (!res.ok) res = await fetch('data/sample-jobs.json');
+    const jobs = (await res.json()).jobs;
+    return [...document.querySelectorAll('.sources li')].filter((li) => {
+      const n = Number(li.querySelector('span').textContent.replace(/\D/g, ''));
+      return n !== jobs.filter((j) => j.source === li.querySelector('b').textContent).length;
+    }).length;
+  });
+  assert.equal(wrong, 0);
+  assert.ok(await page.locator('.sources li').count() > 0, 'sources are missing');
+});
+
 await check('every job links to the company over https', async () => {
   const urls = await page.evaluate(async () => {
     let res = await fetch('data/jobs.json');

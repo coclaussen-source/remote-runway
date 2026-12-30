@@ -10,7 +10,7 @@ Remote Freeway is a free web app that pulls fresh remote jobs every few hours, r
 
 | Feature | How |
 |---|---|
-| **Fresh remote jobs, straight from the company** | A scheduled GitHub Action pulls remote jobs every 6 hours from the hiring pages of 120+ companies (via the public Greenhouse, Lever and Ashby job feeds). Every Apply button opens the company's own application. No middleman job board, no sign-up to apply |
+| **Fresh remote jobs, straight from the company** | A scheduled GitHub Action pulls remote jobs every 6 hours from the hiring pages of 200+ companies (via the public Greenhouse, Lever, Ashby, SmartRecruiters and Workable job feeds). Every Apply button opens the company's own application. No middleman job board, no sign-up to apply |
 | **Match score you can check** | Runs in the browser, instantly and for free. It compares your target roles and skills with each posting, then shows which skills matched and which are missing |
 | **"Can I even apply?" filter** | Reads each job's location ("US Only", "LATAM, Canada", "Worldwide"...) and hides the ones closed to your region |
 | **Tailor my application** | Claude writes resume bullets, a cover letter and answers to the application's screening questions, using **only facts from your resume**. Gaps are listed, never covered up |
@@ -28,7 +28,7 @@ Remote Freeway is a free web app that pulls fresh remote jobs every few hours, r
 ## Architecture
 
 ```
-GitHub Actions (every 6h) ──► Greenhouse / Lever / Ashby company feeds ──► data/jobs.json ──► GitHub Pages (static site)
+GitHub Actions (every 6h) ──► Company feeds on 5 hiring systems       ──► data/jobs.json ──► GitHub Pages (static site)
                                                                                    │
 Browser: index.html + app.js ── match scores (lib/match.js, runs locally) ─────────┤
                               └─ sign in, profile, tracker ──► Supabase Auth + Postgres (row-level security)

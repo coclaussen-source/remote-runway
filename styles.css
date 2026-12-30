@@ -66,6 +66,11 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
 .hero li { display: flex; gap: 10px; }
 .hero li b { display: block; }
 .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 12px; margin-top: 2px; }
+.sources { margin: 0 0 28px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.sources h2 { font-size: 19px; }
+.sources p { margin: 6px 0 14px; max-width: 760px; }
+.sources ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.sources li { display: flex; align-items: baseline; gap: 8px; padding: 7px 12px; background: var(--panel2); border-radius: 9px; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } .hero h1 { font-size: 28px; } }
 
 .jobs-layout { display: grid; grid-template-columns: 270px 1fr; gap: 24px; align-items: start; }
