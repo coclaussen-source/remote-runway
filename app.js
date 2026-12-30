@@ -178,7 +178,7 @@ function renderJobs() {
   if (!S.user && S.store.mode === 'cloud' || (S.store.mode === 'demo' && !hasProfile)) {
     parts.push(h('section', { class: 'hero' },
       h('div', null,
-        h('h1', null, 'Find remote jobs you can actually get.'),
+        h('h1', null, 'Skip the job boards. Go straight to the company.'),
         h('p', null, 'We pull remote jobs from the hiring systems companies post to, all into one free list. Ranked by how well they fit you, filtered to where you can work, and every Apply button goes straight to the company. No sign-up, no paywall.'),
         h('div', { class: 'cta' },
           S.store.mode === 'cloud'
