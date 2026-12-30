@@ -1,0 +1,18 @@
+# Temporary: checks which hiring systems have live public job feeds. Runs only on the
+# probe-feeds branch and never deploys anything. Deleted when the check is done.
+name: Probe job feeds
+on:
+  push:
+    branches: [probe-feeds]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node probe/probe.mjs
