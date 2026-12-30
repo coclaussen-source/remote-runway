@@ -29,6 +29,15 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .count:empty { display: none; }
 .account { display: flex; align-items: center; gap: 10px; }
 
+/* phones and small tablets: logo on the first row, the three tabs side by side on the second */
+@media (max-width: 760px) {
+  .topbar { gap: 8px 12px; padding: 10px 16px 8px; }
+  .account { margin-left: auto; }
+  .tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .tabs a { padding: 9px 10px; white-space: nowrap; }
+}
+@media (max-width: 350px) { .account .tag { display: none; } }
+
 /* buttons & inputs */
 .btn { font: inherit; font-weight: 600; font-size: 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 8px 14px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .btn:hover { border-color: var(--accent); }
@@ -51,6 +60,7 @@ label.field .hint { font-weight: 400; color: var(--muted); font-size: 13px; }
 
 /* layout */
 main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+@media (max-width: 640px) { main { padding: 16px 16px 40px; } }
 .loading { padding: 80px 0; text-align: center; color: var(--muted); }
 .banner { max-width: 1280px; margin: 16px auto 0; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
 #banner:empty { display: none; }
