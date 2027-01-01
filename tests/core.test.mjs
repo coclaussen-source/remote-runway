@@ -1,7 +1,7 @@
 // Run with: node --test
 import test from 'node:test';
 import assert from 'node:assert';
-import { htmlToText, fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, PLACEHOLDER, dedupe } from '../lib/normalize.mjs';
+import { htmlToText, fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, PLACEHOLDER, salaryFromText, typeFromText, dedupe } from '../lib/normalize.mjs';
 import { newestPerCompany } from '../scripts/fetch-jobs.mjs';
 import { findSkills, scoreJob, eligibility, profileSkills } from '../lib/match.js';
 
@@ -88,6 +88,20 @@ test('BambooHR, Teamtailor and Breezy jobs link to the company page, remote only
   assert.deepStrictEqual([bz.salaryMin, bz.salaryMax, bz.currency], [60000, 75000, 'USD']);
   assert.match(bz.description, /Support students/);
   assert.strictEqual(fromBreezy({ id: '1', name: 'X', location: { is_remote: false } }, null, 'a', 'A'), null, 'office job left out');
+});
+
+test('pay range and job type are read from the job text', () => {
+  assert.deepStrictEqual(salaryFromText('The base salary range is $120,000 - $150,000 per year.'), { min: 120000, max: 150000, currency: 'USD' });
+  assert.deepStrictEqual(salaryFromText('Pay: $95K–$110K plus equity'), { min: 95000, max: 110000, currency: 'USD' });
+  assert.deepStrictEqual(salaryFromText('£50,000 to £60,000'), { min: 50000, max: 60000, currency: 'GBP' });
+  assert.deepStrictEqual(salaryFromText('CA$110,000 – CA$130,000'), { min: 110000, max: 130000, currency: 'CAD' });
+  assert.strictEqual(salaryFromText('$25 - $30 per hour'), null, 'hourly pay is skipped');
+  assert.strictEqual(salaryFromText('We raised $50,000,000 - $80,000,000'), null, 'funding amounts are not salaries');
+  assert.strictEqual(salaryFromText('Founded in 2012, 500 people'), null);
+  assert.strictEqual(typeFromText('Senior Engineer', 'This is a full-time remote role'), 'Full-Time');
+  assert.strictEqual(typeFromText('Marketing Intern', ''), 'Internship');
+  assert.strictEqual(typeFromText('Editor (Contract)', ''), 'Contract');
+  assert.strictEqual(typeFromText('Engineer', 'Great team'), '', 'no guess when the text does not say');
 });
 
 test('placeholder postings are recognized', () => {

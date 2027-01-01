@@ -45,6 +45,7 @@ test('Google job-posting markup has the required fields', () => {
   assert.strictEqual(ld.employmentType, 'FULL_TIME');
   assert.strictEqual(ld.baseSalary.value.minValue, 50000);
   assert.strictEqual(ld.directApply, false);
+  assert.strictEqual(ld.validThrough, '2027-02-18T00:00:00.000Z', 'listing expires 60 days after posting');
   assert.strictEqual(jobPostingLd(job({ location: 'Remote' })), null, 'no markup when we cannot say who may apply');
   assert.strictEqual(jobPostingLd(job({ postedAt: null })), null, 'no markup without a posting date');
 });

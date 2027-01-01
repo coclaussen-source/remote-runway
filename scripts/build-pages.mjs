@@ -14,7 +14,8 @@ import { eligibility } from '../lib/match.js';
 
 export const SITE = 'https://remotefreeway.com';
 const LIST_LIMIT = 200; // jobs listed on one category/location page
-const COMBO_MIN = 5; // a "category in location" page needs at least this many jobs
+const COMBO_MIN = 5;
+const LISTING_DAYS = 60; // matches MAX_AGE_DAYS in fetch-jobs.mjs // a "category in location" page needs at least this many jobs
 
 export const REGION_PAGES = {
   us: { slug: 'usa', name: 'the USA', short: 'USA' },
@@ -85,6 +86,8 @@ export function jobPostingLd(job) {
     title: job.title,
     description: textToHtml(job.description) || `<p>${esc(job.title)} at ${esc(job.company)}. Full details are on the company's job page.</p>`,
     datePosted: new Date(job.postedAt).toISOString(),
+    // Jobs leave the site (and this page is removed) 60 days after posting, or sooner if filled.
+    validThrough: new Date(Date.parse(job.postedAt) + LISTING_DAYS * 86400000).toISOString(),
     hiringOrganization: { '@type': 'Organization', name: job.company },
     jobLocationType: 'TELECOMMUTE',
     applicantLocationRequirements: countries.map((name) => ({ '@type': 'Country', name })),
@@ -388,7 +391,9 @@ export async function buildPages(outDir, data) {
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(([p, lm]) => `  <url><loc>${esc(SITE + p)}</loc>${lm && !Number.isNaN(Date.parse(lm)) ? `<lastmod>${new Date(lm).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
   await writeFile(path.join(outDir, 'sitemap.xml'), xml);
-  return { pages: files.size, sitemapUrls: sitemap.length, jobs: seen.size, urls: sitemap.map(([p]) => SITE + p) };
+  const lds = jobs.map(jobPostingLd).filter(Boolean);
+  const markup = { jobsWithMarkup: lds.length, withSalary: lds.filter((l) => l.baseSalary).length, withType: lds.filter((l) => l.employmentType).length };
+  return { pages: files.size, sitemapUrls: sitemap.length, jobs: seen.size, markup, urls: sitemap.map(([p]) => SITE + p) };
 }
 
 async function main() {
@@ -400,7 +405,7 @@ async function main() {
   const result = await buildPages(outDir, data);
   await mkdir(new URL('.build/', root), { recursive: true });
   await writeFile(new URL('.build/urls.json', root), JSON.stringify(result.urls));
-  console.log(JSON.stringify({ source, pages: result.pages, jobPages: result.jobs, sitemapUrls: result.sitemapUrls }));
+  console.log(JSON.stringify({ source, pages: result.pages, jobPages: result.jobs, sitemapUrls: result.sitemapUrls, ...result.markup }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

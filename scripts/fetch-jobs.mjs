@@ -12,7 +12,7 @@
 
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, dedupe, PLACEHOLDER } from '../lib/normalize.mjs';
+import { fromGreenhouse, fromLever, fromAshby, fromSmartRecruiters, fromWorkable, fromBambooHR, fromTeamtailor, fromBreezy, dedupe, PLACEHOLDER, salaryFromText, typeFromText } from '../lib/normalize.mjs';
 
 const UA = 'RemoteFreeway/1.0 (+https://github.com/coclaussen-source/remote-runway)';
 const PER_COMPANY = 30; // newest remote jobs kept per company, so a few giants can't bury everyone else
@@ -169,6 +169,11 @@ async function main() {
     else if (!r.jobs.length) report.noRemoteJobs.push(`${r.platform}/${r.board}`);
     else report.withRemoteJobs++;
     all.push(...r.jobs);
+  }
+  // Many boards leave pay and job type blank even when the description states them.
+  for (const j of all) {
+    if (!j.salaryMin) { const p = salaryFromText(j.description); if (p) Object.assign(j, { salaryMin: p.min, salaryMax: p.max, currency: p.currency }); }
+    if (!j.type) j.type = typeFromText(j.title, j.description);
   }
   let jobs = dedupe(all).sort((a, b) => String(b.postedAt).localeCompare(String(a.postedAt))).slice(0, MAX_JOBS);
 
